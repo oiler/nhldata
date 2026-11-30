@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-11-30
+Released after 3.4.0 to 3.4.4, which were built in parallel and shipped first.
+
+### Changed
+- The daily pipeline runs on mininet, an always-on machine, at 05:00 Eastern,
+  from a systemd timer. It no longer depends on the laptop being awake and
+  online at 08:00, which had failed 17 mornings since 2026-10-03.
+- mininet is the only writer of each season's data. The laptop keeps a
+  read-only mirror, and a deploy starts with `./pipeline/mirror-data.sh`.
+- The pipeline runs on Python 3.12. A value that sits on a rounding boundary
+  can differ from the Python 3.11 build by one unit in its last decimal place;
+  at the cutover that was 4 of 15,443 competition rows.
+
+### Added
+- `pipeline/mirror-data.sh`, which pulls season folders from mininet and pushes
+  the research outputs in `data/generated/` back.
+- `pandas` and `numpy` are declared in `pyproject.toml`. numpy stays on 2.3,
+  because mininet's CPU can't run 2.4.
+
+### Removed
+- `pipeline/orchestrator/run.sh` and the launchd plist.
+
 ## [3.4.4] - 2026-11-27
 ### Changed
 - The "NHL Data" wordmark in the header links to the home page.

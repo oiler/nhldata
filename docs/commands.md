@@ -65,13 +65,25 @@ Output: `data/{season}/generated/competition/{gameId}.csv`
 
 ## Common Operations
 
-### Regular DB update — run daily pipeline (fetch yesterday's games, generate, rebuild DB)
+### Regular DB update — the daily pipeline (fetch finished games, generate, rebuild DB)
+It runs on mininet at 05:00 Eastern, from a systemd timer. To start a run by hand, on mininet:
 ```bash
-uv run python pipeline/orchestrator/runner.py
+systemctl --user start nhl-pipeline.service
+journalctl --user -u nhl-pipeline.service   # its output
 ```
 
-### Recalculate and reprocess all games — full season regeneration from raw data
+### Bring the laptop's data up to date with mininet
 ```bash
+./pipeline/mirror-data.sh
+```
+mininet is the only writer of the season folders. The laptop's `data/` is a mirror, so
+don't run the fetch or generation commands on this page against it; point `NHL_DATA_DIR`
+at a scratch copy instead.
+
+### Recalculate and reprocess all games — full season regeneration from raw data
+On mininet, in `~/nhl`:
+```bash
+set -a; . ~/.config/nhl/pipeline.env; set +a
 uv run python pipeline/orchestrator/sync_season.py 2025
 ```
 Runs all generation steps in order: flatten boxscores → flatten plays → fetch players →

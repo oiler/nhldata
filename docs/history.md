@@ -18,6 +18,7 @@ Finished milestones, and a dated log of what happened along the way. `ROADMAP.md
 | Phone menu | 3.4.2 | 2026-11-27 | `docs/versions/3.4.2/` |
 | Phone fixes for the open menu and the game page | 3.4.3 | 2026-11-27 | `docs/versions/3.4.3/` |
 | The wordmark links home | 3.4.4 | 2026-11-27 | `docs/versions/3.4.4/` |
+| Move the daily pipeline to mininet | 3.3.0 | 2026-11-30 | `docs/versions/3.3.0/` |
 
 Work from January to June 2026 predates version tags: the timeline generator, the fetcher, the competition score, the browser app, the orchestrator, the elite models, deployment metrics, Edge bursts, the Fly.io deploy, and the frontend redesign. Its designs and plans are in `docs/plans/`, named by date.
 
@@ -50,3 +51,4 @@ The goalie evaluation research (phases P0 to P6, the freeze-value study, and the
 - 2026-11-27: v3.4.3, phone fixes found by oiler's iPhone check of v3.4.2: the open menu's links and the game page's width.
 - 2026-11-27: v3.4.4, the header's wordmark links to the home page.
 - 2026-11-27: The browser-improvements milestone, approved by oiler to run alongside the v3.3.0 mininet move, closed after v3.4.0 to v3.4.4 shipped and passed oiler's iPhone check. Its unbuilt ideas moved to `BACKLOG.md`.
+- 2026-11-30: v3.3.0, the daily pipeline moved to mininet, an always-on Mac mini running Ubuntu. A systemd timer runs it at 05:00 Eastern, mininet is the only writer of season data, and the laptop mirrors it with `pipeline/mirror-data.sh`. Seven unattended mornings ran clean before the cutover, and the two machines' output matched apart from 8 games the NHL had corrected between their fetches and the Python 3.12 rounding D83 accepts. The laptop's launchd job is removed.

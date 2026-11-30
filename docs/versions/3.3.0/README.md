@@ -1,17 +1,25 @@
 # v3.3.0: Move the daily pipeline to mininet
 
 **Created:** 2026-11-23 11:02
-**Last modified:** 2026-11-25 13:43
+**Last modified:** 2026-11-30 09:37
 
 The current milestone in `ROADMAP.md`. The daily pipeline moves from the laptop's launchd job to mininet, an always-on Mac mini running Ubuntu. mininet becomes the machine that fetches from the NHL and builds each season's data, and the laptop keeps a read-only mirror for research and deploys. Nothing a user of the browser sees changes, and the pipeline's output must match the laptop's.
 
 Rulings: Decision Queue D36 (move to an always-on Linux machine), D75 (mininet), D76 (who writes which data), D77 (systemd timer, pull before each run, `uv`), D78 (notifications wait in `BACKLOG.md`), D79 (deploys stay on the laptop), D80 (numpy stays on the 2.3 series), D81 (the run starts at 05:00 Eastern), and D82 (re-checking recent games for corrections is its own milestone, after this one).
 
-**Status:** design accepted. Every decision it depends on is answered. No code has changed.
+**Status:** released 2026-11-30 as v3.3.0. mininet runs the daily pipeline, and the laptop's launchd job is removed. v3.4.0 to v3.4.4, browser work built in parallel, were released first.
 
 ## What the release changes
 
-Filled in as the work lands.
+| Path | What it is |
+|---|---|
+| `pyproject.toml`, `uv.lock` | `pandas` and `numpy` declared, numpy held on 2.3 for mininet's CPU (D80), and a `dev` group with `pytest` |
+| `pipeline/orchestrator/systemd/nhl-pipeline.service`, `nhl-pipeline.timer` | New: the daily run as a systemd user service on mininet, started at 05:00 Eastern (D77, D81) |
+| `pipeline/orchestrator/systemd/pipeline.env.example` | New: the three settings the service reads |
+| `pipeline/mirror-data.sh` | New: pulls season folders from mininet to the laptop, and pushes `data/generated/` back (D76) |
+| `pipeline/orchestrator/run.sh`, `com.nhl.orchestrator.plist` | Removed, with the laptop's launchd job |
+| `AGENTS.md`, `README.md`, `docs/commands.md`, `ROADMAP.md`, `BACKLOG.md` | Where the pipeline runs, who writes which data, and the mirror step before a deploy |
+| On mininet, outside the repository | `~/nhl` (the clone), `~/nhl-data` (the data), `~/.config/nhl/pipeline.env`, and `uv` in `~/.local/bin` |
 
 ## Design
 
@@ -195,10 +203,34 @@ Record each result under "Results."
   - Reaching mininet from outside the home network works over Tailscale. The first connections waited on Tailscale's browser check and closed after a few minutes without it.
 - **Changed:** Nothing.
 
+### Shadow runs 3 to 7, 2026-11-26 to 2026-11-30
+
+- **Run by:** mininet, unattended. oiler was traveling, and mininet couldn't be reached from 2026-11-25 to 2026-11-29: Tailscale SSH's periodic check needed a Google sign-in, and that needed a security key oiler didn't have with them.
+- **Result:** Passed. mininet's timer ran every morning from 2026-11-24 to 2026-11-30, and each run exited 0. The laptop's job failed on 2026-11-25 and 2026-11-29 for lack of a network at wake, and caught up on its next run.
+- **Found:** Both machines held 429 games on 2026-11-30.
+- **Changed:** Nothing. oiler is changing the Tailscale SSH rule so the check can't lock the machine out again.
+
+### Cutover, 2026-11-30
+
+- **Run by:** Claude, with oiler home.
+- **Result:** Passed. mininet is the pipeline, and the laptop mirrors it.
+- **Found:**
+  - Before the switch, every 2026 raw and derived file except shifts was compared by checksum: 3,004 files on each machine, 2,980 identical, including all 858 timeline files.
+  - Of the 24 that differed, 14 were raw files for 8 games (2026020385, 395, 419, 423, 424, 426, and 427, with two files each for some), and 8 were the flattened plays and boxscores built from them. The cause is fetch time, not the machine: the two machines fetched those games hours or a day apart, and the NHL had changed them in between. The changes are hits and blocked shots credited to different players, shots on goal, one assist, and one game's event numbering. The laptop held the later copy of each.
+  - The other 2 were competition files whose `comp_fwd` or `comp_def` differs by 0.01, the Python 3.12 rounding that D83 accepts.
+  - The laptop's 14 later raw files were pushed to mininet, and mininet rebuilt the flattened plays, the flattened boxscores, and `league.db` (271 seconds). All 22 files then matched the laptop's.
+  - `league.db` after that: 9 of 10 tables match the laptop's real build row for row. `competition` differs in 4 rows from the laptop's Python 3.11 build and 2 rows from a laptop build on Python 3.12, each by one unit in the last rounded place (D83).
+  - The mirror then pulled 879 files to the laptop and found nothing to push. The two `league.db` files have the same checksum, and no laptop-only files were listed.
+  - `launchctl bootout` removed the laptop's job, `launchctl print` reports that it doesn't exist, and the installed plist is deleted.
+- **Changed:**
+  - The mirror replaced the laptop's run logs for 2026-11-24 to 2026-11-30 with mininet's. `launchd-stdout.log` on the laptop still holds the laptop's own output.
+  - `ROADMAP.md` records the 8 changed games as evidence for the next milestone, the correction re-check.
+  - Human test step 6, oiler's check the morning after, is still to come.
+
 ## Close-out
 
-- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
-- [ ] The version added to `CHANGELOG.md`
-- [ ] The milestone's row and log entry added to `docs/history.md`
-- [ ] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
-- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
+- [x] Every file in this folder listed under "This folder", and the human test recorded under "Results". The folder holds only this README. Step 6 is recorded when oiler runs it.
+- [x] The version added to `CHANGELOG.md`
+- [x] The milestone's row and log entry added to `docs/history.md`
+- [x] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
+- [x] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`

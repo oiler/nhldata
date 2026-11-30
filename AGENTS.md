@@ -26,10 +26,11 @@ NHL game data analytics: a data pipeline that turns public NHL API data into sec
   - `nhlgame.py`: the raw-data fetcher. `flatten_boxscore.py`, `flatten_plays.py`, `gamecheck.py`, and `discover_test_games.py` sit beside it.
   - `timelines/`, `competition/`, `players/`, `edge/`: steps that turn raw data into derived data.
   - `build_dbs/`: the `build_*_db.py` scripts that build the browser's databases.
-  - `orchestrator/`: the daily pipeline runner, scheduled by launchd at 08:00.
+  - `orchestrator/`: the daily pipeline runner. A systemd timer on mininet starts it at 05:00 Eastern; the units are in `orchestrator/systemd/`.
+  - `mirror-data.sh`: run on the laptop. It pulls every season folder from mininet and pushes `data/generated/` back.
   - `paths.py`: the one place pipeline and research code find `data/`. `NHL_DATA_DIR` overrides it.
 - `research/<study>/`: a study's code beside its `docs/`. `research/goalies/` holds the goalie models; `research/shooters/` holds the off-wing scripts.
-- `data/`: raw and generated data, one folder per season. Gitignored.
+- `data/`: raw and generated data, one folder per season. Gitignored. mininet holds the copy the pipeline writes, at `~/nhl-data/`; the laptop's `data/` is a mirror of it.
 - `Dockerfile`, `fly.toml`, `.github/`: deployment to Fly.io and the test workflow.
 
 The code installs as one editable package (`pyproject.toml`), so code imports by package name: `from browser.db import query`, `from pipeline.paths import data_dir`, `from research.goalies.cut import load_shots`. After a fresh clone, or after a package moves, run `python -m pip install -e . --no-deps` in the pyenv 3.11.6 environment the 08:00 job uses, and `uv sync`. Update this map in the same change as any move.
@@ -37,9 +38,10 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 ## Commands
 
 - **Tests:** `python -m pytest -v`. Run it before finishing any change. CI runs `python -m pytest -q -m "not requires_data"`, because `data/` is gitignored.
-- **Daily pipeline by hand:** `python pipeline/orchestrator/runner.py`. `NHL_SEASON` selects the season.
-- **Rebuild a season from raw files:** `python pipeline/orchestrator/sync_season.py <season>`.
-- **Deploy:** `./browser/sync-runtime-data.sh`, then `fly deploy`. Claude deploys only after oiler approves that deploy. Deploy locally only, never from CI.
+- **Daily pipeline:** it runs on mininet, an always-on Mac mini running Ubuntu, reached with `ssh mininet` over Tailscale. To start a run by hand there: `systemctl --user start nhl-pipeline.service`. To read its output: `journalctl --user -u nhl-pipeline.service`. The run log is `~/nhl-data/<season>/logs/<date>.md`.
+- **Rebuild a season from raw files:** on mininet, in `~/nhl` with the settings from `~/.config/nhl/pipeline.env` exported: `uv run python pipeline/orchestrator/sync_season.py <season>`.
+- **Mirror:** `./pipeline/mirror-data.sh` on the laptop, before a deploy or before reading current data.
+- **Deploy:** `./pipeline/mirror-data.sh`, then `./browser/sync-runtime-data.sh`, then `fly deploy`. Claude deploys only after oiler approves that deploy. Deploy locally only, never from CI.
 - `docs/commands.md` lists the rest.
 
 ## Technical stack
@@ -56,7 +58,8 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 - **Discuss before implementing.** Talk through the solution and its edge cases, explain the reasoning and tradeoffs, and wait for an explicit instruction before writing code. Cite the specific NHL rule or official source a decision rests on.
 - **Validate against official sources.** Outputs must match official NHL statistics exactly: ESPN box scores for game summaries, NHL.com for time on ice, and established scrapers (Hockey-Scraper patterns) as a cross-check.
 - **Python, not R.** Use Python tools and libraries for everything.
-- **Git.** Trunk-based development (D50, 2026-11-17). Work one change at a time on `master`. Claude commits each change once the tests pass, and pushes it to `hub`. Each commit leaves `master` working, because the 08:00 pipeline runs from this checkout: don't leave a change half-done across 08:00.
+- **Git.** Trunk-based development (D50, 2026-11-17). Work one change at a time on `master`. Claude commits each change once the tests pass, and pushes it to `hub`. Each commit leaves `master` working, because mininet pulls `master` before its 05:00 run: don't leave a change half-done on `master` across 05:00.
+- **Data.** mininet is the only writer of every `data/<season>/` folder: the daily run, and any job that fetches from the NHL or rebuilds a season. The laptop's copy is a read-only mirror. The laptop is the only writer of `data/generated/`, the cross-season research outputs. Laptop work that needs to write season data points `NHL_DATA_DIR` at a scratch copy (D76, 2026-11-23).
 - **Deploys.** Pause for oiler's approval before every Fly deploy. A push doesn't deploy: `fly-deploy.yml` runs only by hand.
 - **Releases.** A release's close-out uses the document steps in `docs/versions/README.md`. Claude tags each release with an annotated tag and publishes a GitHub Release whose notes are the version's `CHANGELOG.md` section (oiler, 2026-11-18).
 - Never capitalize "oiler".

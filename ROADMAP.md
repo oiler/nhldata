@@ -2,35 +2,20 @@
 
 Planned work, in order. When a milestone finishes, it moves to `docs/history.md`.
 
-The project is past its first release: `docs/history.md` lists the releases through v3.2.0. This file holds only the work that's planned next.
+The project is past its first release: `docs/history.md` lists the releases through v3.4.4. This file holds only the work that's planned next.
 
-- **Current milestone:** Move the daily pipeline to an always-on Linux machine.
+- **Current milestone:** Re-check recent games for corrections.
 - **Order:** set by oiler on 2026-11-17 (Decision Queue D37 and D40). The season toggle ships on the current code layout, the code restructure follows as its own release, and the daily pipeline moves machines after that. The Dependabot fix, added at high priority on 2026-11-17, was folded into v3.1.0 the same day.
 
 ## Milestones
-
-### Move the daily pipeline to an always-on Linux machine
-
-The 08:00 launchd job runs on a laptop that is often asleep. Fifteen runs between 2026-10-03 and 2026-11-15 failed with `Agent error: Connection error.` The daily run now catches up on games an earlier run missed, so a failed morning no longer loses games, but the data arrives a day or more late.
-
-- **Decided:**
-  - D36 (2026-11-17): move the scheduled run to an always-on Linux machine, instead of adding retries or changing the time on the laptop.
-  - D75 (2026-11-22): the machine is mininet, a Mac mini at home running Ubuntu, reached over Tailscale.
-  - D76 (2026-11-23): mininet is the only writer of every `data/<season>/` folder. The laptop keeps a read-only mirror and is the only writer of `data/generated/`.
-  - D77 (2026-11-23): a systemd timer, with `git pull` and `uv sync` before each run and the settings in one environment file.
-  - D78 (2026-11-23): notifications wait in `BACKLOG.md`.
-  - D79 (2026-11-23): deploys stay on the laptop.
-  - D80 (2026-11-23): numpy stays on the 2.3 series, because mininet's CPU can't run 2.4.
-  - D81 (2026-11-23): the run starts at 05:00 Eastern.
-- **Release folder:** `docs/versions/3.3.0/`, which holds the design.
-- **Depends on:** nothing. The code restructure shipped as v3.2.0.
 
 ### Re-check recent games for corrections
 
 A second run on mininet that fetches recent games again and finds the ones the NHL changed after the daily run took them. Moved from `BACKLOG.md` on 2026-11-23.
 
 - **Decided (D82, 2026-11-23):** its own milestone, right after the move to mininet. The first version measures: it stores a checksum of each game's play-by-play, fetches games from the last few days again on a second timer, and logs which ones changed, before anything is rebuilt from them.
-- **Depends on:** the move to mininet.
+- **Depends on:** nothing. The move to mininet shipped as v3.3.0.
+- **Evidence (2026-11-30):** at the v3.3.0 cutover the two machines had fetched 8 games at different times, hours or a day apart, and the later copies differed: hits and blocked shots credited to different players, shots on goal changed, and in one game an assist changed. `docs/versions/3.3.0/README.md`, "Cutover," lists them.
 
 **Problem:** Our 5v5 goal counts occasionally differ by 1-2 goals from NHL.com official stats (e.g., LAK 5v5 GF: 113 vs NHL's 114 for 2025 season). The NHL likely makes post-game corrections to play-by-play data, but we only download each game once.
 

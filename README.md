@@ -19,7 +19,7 @@ The pipeline starts with the NHL API. Each night:
 - Competition scores are computed from those timelines — who each player shared the ice with, and who they faced
 - The browser database is rebuilt from everything above
 
-A Claude-powered orchestrator runs this nightly on a schedule, validates each step, and reports what was processed.
+A Claude-powered orchestrator runs this every morning at 05:00 Eastern on an always-on machine, validates each step, and reports what was processed.
 
 ## In The Browser
 
@@ -71,10 +71,8 @@ implementation plan.
 ### Refresh production data
 
 ```bash
-# 1. Rebuild source DBs locally
-python pipeline/build_dbs/build_league_db.py 2024
-python pipeline/build_dbs/build_league_db.py 2025
-python pipeline/build_dbs/build_edm_db.py
+# 1. Mirror the pipeline machine's data to this checkout
+./pipeline/mirror-data.sh
 
 # 2. Sync to runtime_data/
 ./browser/sync-runtime-data.sh
