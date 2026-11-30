@@ -1,7 +1,7 @@
 # v3.3.0: Move the daily pipeline to mininet
 
 **Created:** 2026-11-23 11:02
-**Last modified:** 2026-11-30 09:37
+**Last modified:** 2026-11-30 09:53
 
 The current milestone in `ROADMAP.md`. The daily pipeline moves from the laptop's launchd job to mininet, an always-on Mac mini running Ubuntu. mininet becomes the machine that fetches from the NHL and builds each season's data, and the laptop keeps a read-only mirror for research and deploys. Nothing a user of the browser sees changes, and the pipeline's output must match the laptop's.
 
@@ -226,6 +226,13 @@ Record each result under "Results."
   - The mirror replaced the laptop's run logs for 2026-11-24 to 2026-11-30 with mininet's. `launchd-stdout.log` on the laptop still holds the laptop's own output.
   - `ROADMAP.md` records the 8 changed games as evidence for the next milestone, the correction re-check.
   - Human test step 6, oiler's check the morning after, is still to come.
+
+### Test run after cutover, 2026-11-30
+
+- **Run by:** Claude, at oiler's request, so feature work didn't wait for the next morning.
+- **Result:** Passed. Started by hand on mininet at the cutover commit, the service pulled, synced, found nothing pending through 2026-11-29, called the agent, and exited 0 in 28 seconds. The mirror from the laptop then reported today's run log and pulled 2 files.
+- **Found:** This run had nothing to fetch. The fetch path last ran at 05:00 the same day, under the same units, with 7 clean mornings before it; the cutover changed no code the run uses.
+- **Changed:** The hand run replaced mininet's run log for 2026-11-30, because each run writes one log per day. The 05:00 run's output is still in the journal. Step 6, the morning-after check, still stands for 2026-12-01.
 
 ## Close-out
 
