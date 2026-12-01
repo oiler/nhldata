@@ -15,6 +15,8 @@ Filled in as the work lands.
 - **Step 1, the manifest.** `browser/data_manifest.py` builds and writes the manifest; standard library only, so `browser/sync-runtime-data.sh` runs it by path with `python3 -I` as its last step. Each season entry carries the scored-game count beside `games_through`, so the publish's game-count check reads the published manifest instead of downloading the published `league.db`. The module also names the five required paths, the same five the Dockerfile guard checks. `browser/runtime_data/manifest.json` is gitignored.
 - **Step 2, the publish.** `pipeline/publish_data.py`, not wired into the service. Storage sits behind `browser/data_store.py`: `S3Store` (boto3, imported only when a bucket is configured) and `FolderStore` for the tests. The sync script takes `SYNC_SET_ID`, so the staged manifest carries the publish's set id. Besides the game-count check, the publish also refuses a set id that isn't newer than the published one. `S3Store`'s not-found handling was checked against botocore's stubber; the real bucket is exercised in the human test.
   - **boto3 is not in `pyproject.toml` yet.** `uv lock` with boto3 downgrades `python-dateutil` from 4.0.0 to 2.9.0.post0, because botocore requires `python-dateutil<3`. mininet's `uv sync --frozen` before the 05:00 run would apply that to the daily run's environment, which this step must not change. The change is held for oiler's ruling; until then a hand publish runs with `uv run --no-sync --with boto3`.
+- **Step 3, the refresh.** `browser/data_refresh.py`, installed in `browser/app.py`; off unless `DATA_DIR` and `BUCKET_NAME` are set. `runtime_paths.data_root()` returns the active set's folder, and falls back to the baked copy if that folder is gone, which can happen when the other worker is two sets ahead and prunes it. The check interval uses wall-clock time, which keeps counting while the Fly machine is suspended. A manifest must also list the five required files. The module logs its own INFO lines to stderr, because gunicorn doesn't configure Python logging. `boto3==1.44.16` is in `browser/requirements.txt` for the image.
+  - When both workers start at the same moment, both download before one wins the rename; the loser verifies the winner's folder and uses it. On a normal morning the checks are minutes apart and the second worker finds the finished folder.
 
 ## Design
 
@@ -143,6 +145,12 @@ Claude runs steps 1 to 4. oiler runs steps 5 and 6.
 Record each result under "Results."
 
 ## Results
+
+### Measured during the build (2026-12-01, local Docker image, moto as the S3 stand-in)
+
+- **Memory.** Importing boto3 adds 27 MB to a worker and creating the S3 client 13 MB more, about 40 MB per worker and 80 MB across two. After warming the same pages, worker RSS was 99 MB each without a bucket configured and 139 to 147 MB with one; all three gunicorn processes together, about 225 MB versus 314 MB of the machine's 512 MB. Decision Queue D139 asks whether to keep boto3 in the app.
+- **Swap under load.** Four loops requested `/skaters`, `/goalies`, `/teams`, and the season bar's data-date callback for 13 minutes against an image whose baked copy was one game day behind. The workers switched at start (one file downloaded, six copied, data date Nov 29 to Nov 30), and again 10 minutes after a second publish (all seven copied). 190,980 requests, every one 200; the gunicorn access log shows no other status.
+- **Publish against an S3 API.** `pipeline/publish_data.py` against moto uploaded seven files and `manifest.json` and reported 435 games for 2026, matching the laptop's mirror.
 
 ## Close-out
 

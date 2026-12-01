@@ -4,7 +4,8 @@ Two modes:
 
 1. Production (DATA_DIR set): a flat layout under DATA_DIR with one folder
    per season — `<DATA_DIR>/<season>/league.db`, etc. This is what the
-   Docker image ships.
+   Docker image ships. Once browser/data_refresh.py downloads a newer set,
+   the same layout is read from that set's folder instead.
 
 2. Local dev (DATA_DIR unset): the legacy pipeline layout under
    `<repo>/data/<season>/generated/...` so existing workflows keep working
@@ -32,8 +33,22 @@ def is_runtime_mode() -> bool:
     return _runtime_mode()
 
 
+# The folder of a newer data set that browser/data_refresh.py downloaded, or
+# None while the app reads the copy baked into the image (v3.5.0).
+_active_root: Path | None = None
+
+
+def set_active_root(path) -> None:
+    global _active_root
+    _active_root = Path(path) if path is not None else None
+
+
 def data_root() -> Path:
     if _runtime_mode():
+        # A downloaded set's folder can be deleted by the other gunicorn worker
+        # once it's two sets behind; the baked copy is always there.
+        if _active_root is not None and _active_root.is_dir():
+            return _active_root
         return Path(os.environ["DATA_DIR"])
     # parents[1] is the repo root only in a checkout. In the Docker image the
     # file sits at /app/browser/runtime_paths.py, where parents[1] is /app,

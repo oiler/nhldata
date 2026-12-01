@@ -64,6 +64,10 @@ if os.environ.get("DASH_ENABLE_SECURITY_HEADERS") == "1":
 from browser.canonical_host import install as install_canonical_host
 install_canonical_host(server)
 
+# Off unless the image runs with a bucket configured (v3.5.0).
+from browser.data_refresh import install as install_data_refresh
+install_data_refresh(server)
+
 def _nav_links():
     """The header's page links. Built per call: a component can sit in only one place."""
     return [
