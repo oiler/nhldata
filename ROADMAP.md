@@ -4,10 +4,33 @@ Planned work, in order. When a milestone finishes, it moves to `docs/history.md`
 
 The project is past its first release: `docs/history.md` lists the releases through v3.4.4. This file holds only the work that's planned next.
 
-- **Current milestone:** Re-check recent games for corrections.
+- **Current milestone:** Keep the live site current, and publish the play data.
 - **Order:** set by oiler on 2026-11-17 (Decision Queue D37 and D40). The season toggle ships on the current code layout, the code restructure follows as its own release, and the daily pipeline moves machines after that. The Dependabot fix, added at high priority on 2026-11-17, was folded into v3.1.0 the same day.
 
 ## Milestones
+
+### Keep the live site current, and publish the play data
+
+mininet publishes data to Fly's object storage (Tigris) after each daily run, and the live site and a play-by-play viewer read it from there. Today the site's data is baked into the Docker image, so `app.nhldata.org` changes only when oiler deploys from the laptop.
+
+- **Decided:**
+  - D109 (2026-11-28): play data goes to Tigris as one Parquet file per season, read in the visitor's browser by a separate viewer and by the game page. D108, which would have shipped play CSVs in the image, is withdrawn.
+  - D128 (2026-12-01): the site's own data files go to object storage too. mininet uploads them with a manifest after each successful run, and the app downloads a newer set when it sees one. Code deploys stay manual, with oiler's approval. A daily `fly deploy` from mininet was rejected, because mininet pulls `master` before each run and every push would ship unapproved.
+  - D129 (2026-12-01): one milestone, with mininet doing the uploading for both. This replaces D109's upload from the laptop. D79 still holds: code deploys stay on the laptop.
+  - D130 (2026-12-01): two buckets. A public one for the play files, and a private one for the site's databases, read by the app with its own key.
+  - oiler moved this ahead of the correction re-check on 2026-11-30.
+- **Parts, each released on its own:**
+  1. The site's data files: a publish step on mininet, and the app's download and swap. After this the site updates itself each morning.
+  2. The per-season play files, published the same way, and the separate viewer.
+  3. The play table on the game page.
+- **Constraints carried over:**
+  - A dataless or partial data set must never be served. Today the sync script and the Dockerfile `RUN` guard enforce that for the image; the publish step and the app's download need the same checks, and the image keeps a baked copy so the app starts when storage can't be reached.
+  - `build_league_db.py` deletes `league.db` and rebuilds it table by table. The publish step runs after the build finishes; a build that writes to a temporary file and replaces the old one would remove the window entirely. Source: orko-review finding `data/F-5` on the season-toggle spec.
+  - The daily run builds only `league.db`. Edge bursts (`player_bursts.csv`), `edm.db`, and `goalies.db` are built by hand, so the published set carries whatever copies mininet holds.
+  - The app loads the Edge burst file once at startup and caches it, so a data swap has to clear that cache.
+- **Open points from D109:** a CORS setting on the public bucket, the Parquet writer (the DuckDB command-line tool through `uvx` keeps `pyproject.toml` unchanged), known DuckDB-Wasm range-request problems on Firefox, and whether to republish the NHL's raw play log in bulk.
+- **Before part 2:** build the per-season Parquet files locally and browse them with DuckDB or Datasette, to settle which columns the viewer and the game page need.
+- **Depends on:** nothing. mininet has run the daily pipeline since v3.3.0.
 
 ### Re-check recent games for corrections
 
@@ -34,31 +57,6 @@ A second run on mininet that fetches recent games again and finds the ones the N
 1. **Hash-and-compare** — Store a checksum of each game's play-by-play JSON at download time. Periodically re-fetch and flag games where the checksum changed.
 2. **Scheduled re-download window** — Re-fetch play-by-play for games played within the last N days as part of the daily pipeline, since corrections are most likely shortly after games.
 3. **Accept small discrepancies** — Document that our 5v5 data uses strict `1551` situation codes from a single point-in-time download and may differ slightly from NHL.com.
-
-### Keep the deployed browser current during the season
-
-**Added:** 2026-09-29
-
-**Problem:** The deployed app (`app.nhldata.org`) reads data baked into the Docker image at build time, and there's no Fly volume. The daily 08:00 orchestrator run updates local data only, so the live site shows the in-progress season (2026-27) only as of the last manual `./browser/sync-runtime-data.sh` + `fly deploy`.
-
-**Constraints:**
-
-- Deploy locally only. A CI deploy built from a bare checkout with no data took production down on 2026-07-29, and `.github/workflows/fly-deploy.yml` is now `workflow_dispatch`-only.
-- The sync script and the Dockerfile `RUN` guard name each season's runtime files explicitly. Any new approach has to keep the guarantee that a dataless or partial image can't ship.
-- The daily pipeline doesn't build the files the browser needs beyond `league.db`: Edge bursts (`player_bursts.csv`), `edm.db`, and `goalies.db` are manual today.
-- `build_league_db.py` deletes `league.db` and then rebuilds it table by table, so a sync or a page read during the 08:00 build (or after a failed one) sees a partial database. Any automated sync needs the build to write to a temporary file and `os.replace()` it into place. Source: orko-review finding `data/F-5` on the season-toggle spec.
-
-**Options:**
-
-1. **Daily local deploy.** After the 08:00 run, a local job rebuilds the manual artifacts, syncs, and runs `fly deploy`. Smallest change, but it depends on this Mac being awake and building an image every day.
-2. **Manual cadence with an "as of" date.** Deploy when convenient (for example, weekly), and show the data date in the app header.
-3. **Move data off the image.** A Fly volume or object storage that the pipeline pushes to, so data refreshes without a deploy. Most robust, but it changes the deploy model and the runtime-data guards.
-   - **First use, play-by-play data (Decision Queue D109, accepted 2026-11-28):** publish one Parquet file per season of every play, with player names and team abbreviations joined, to a public bucket in Tigris, Fly's object storage. A separate static viewer reads it in the reader's browser with DuckDB-Wasm, and the game page shows a play table from the same file without growing the image. Open points: a write key and an upload step (from the laptop after the mirror, per D79), a CORS setting on the bucket, the Parquet writer (the DuckDB command-line tool through `uvx` keeps `pyproject.toml` unchanged), and whether to republish the NHL's raw play log in bulk. D108, which would have shipped the play CSVs in the image instead, is withdrawn. Planned for after the mininet cutover.
-   - **Before that:** build the per-season Parquet files locally and browse them with DuckDB or Datasette, to settle which columns the viewer and the game page need.
-
-**Depends on:** the season-toggle work (2025-26 + 2026-27 in the browser).
-
----
 
 ### Extend the goalie pipeline to 2026-27
 

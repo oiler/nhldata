@@ -1,7 +1,7 @@
 # v3.3.0: Move the daily pipeline to mininet
 
 **Created:** 2026-11-23 11:02
-**Last modified:** 2026-11-30 09:53
+**Last modified:** 2026-12-01 07:36
 
 The current milestone in `ROADMAP.md`. The daily pipeline moves from the laptop's launchd job to mininet, an always-on Mac mini running Ubuntu. mininet becomes the machine that fetches from the NHL and builds each season's data, and the laptop keeps a read-only mirror for research and deploys. Nothing a user of the browser sees changes, and the pipeline's output must match the laptop's.
 
@@ -234,9 +234,16 @@ Record each result under "Results."
 - **Found:** This run had nothing to fetch. The fetch path last ran at 05:00 the same day, under the same units, with 7 clean mornings before it; the cutover changed no code the run uses.
 - **Changed:** The hand run replaced mininet's run log for 2026-11-30, because each run writes one log per day. The 05:00 run's output is still in the journal. Step 6, the morning-after check, still stands for 2026-12-01.
 
+### Human test step 6, 2026-12-01
+
+- **Run by:** Claude, in place of oiler, at 07:33.
+- **Result:** Passed. mininet's first run as the only pipeline started at 05:00, fetched and processed the six games of 2026-11-30 (2026020430 to 2026020435), and rebuilt `league.db` with 435 games. The mirror from the laptop reported today's run log, pulled 452 files, and left the laptop with the same 435 games.
+- **Found:** Nothing.
+- **Changed:** Nothing.
+
 ## Close-out
 
-- [x] Every file in this folder listed under "This folder", and the human test recorded under "Results". The folder holds only this README. Step 6 is recorded when oiler runs it.
+- [x] Every file in this folder listed under "This folder", and the human test recorded under "Results". The folder holds only this README.
 - [x] The version added to `CHANGELOG.md`
 - [x] The milestone's row and log entry added to `docs/history.md`
 - [x] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
