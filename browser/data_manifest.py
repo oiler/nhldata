@@ -12,7 +12,7 @@ reader can check a copy file by file. Three places use it:
 Standard library only: the sync script runs this file by path with
 `python3 -I`, outside the installed package.
 
-CLI:  python3 -I browser/data_manifest.py <folder>
+CLI:  python3 -I browser/data_manifest.py <folder> [set id]
 """
 
 import hashlib
@@ -106,7 +106,10 @@ def write_manifest(folder, set_id: str | None = None) -> dict:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: data_manifest.py <folder>")
-    m = write_manifest(sys.argv[1])
+    if len(sys.argv) not in (2, 3):
+        sys.exit("usage: data_manifest.py <folder> [set id]")
+    set_id = sys.argv[2] if len(sys.argv) == 3 else None
+    if set_id is not None and not SET_ID_RE.fullmatch(set_id):
+        sys.exit(f"bad set id {set_id!r}: expected YYYYMMDDTHHMMSSZ")
+    m = write_manifest(sys.argv[1], set_id)
     print(f"manifest: set {m['set_id']}, {len(m['files'])} files")

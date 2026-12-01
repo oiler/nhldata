@@ -131,7 +131,8 @@ done
 
 # 5. The manifest: the set id and each file's size and SHA-256
 # (browser/data_manifest.py). Written last, so it describes exactly what's in DST.
-python3 -I "$REPO_ROOT/browser/data_manifest.py" "$DST"
+# SYNC_SET_ID lets pipeline/publish_data.py choose the set id; otherwise it's now.
+python3 -I "$REPO_ROOT/browser/data_manifest.py" "$DST" ${SYNC_SET_ID:+"$SYNC_SET_ID"}
 
 echo "Synced runtime_data:"
 ls -lh "$DST"/*/

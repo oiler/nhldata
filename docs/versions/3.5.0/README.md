@@ -13,6 +13,8 @@ Rulings: Decision Queue D128 (publish to object storage; the app pulls; code dep
 Filled in as the work lands.
 
 - **Step 1, the manifest.** `browser/data_manifest.py` builds and writes the manifest; standard library only, so `browser/sync-runtime-data.sh` runs it by path with `python3 -I` as its last step. Each season entry carries the scored-game count beside `games_through`, so the publish's game-count check reads the published manifest instead of downloading the published `league.db`. The module also names the five required paths, the same five the Dockerfile guard checks. `browser/runtime_data/manifest.json` is gitignored.
+- **Step 2, the publish.** `pipeline/publish_data.py`, not wired into the service. Storage sits behind `browser/data_store.py`: `S3Store` (boto3, imported only when a bucket is configured) and `FolderStore` for the tests. The sync script takes `SYNC_SET_ID`, so the staged manifest carries the publish's set id. Besides the game-count check, the publish also refuses a set id that isn't newer than the published one. `S3Store`'s not-found handling was checked against botocore's stubber; the real bucket is exercised in the human test.
+  - **boto3 is not in `pyproject.toml` yet.** `uv lock` with boto3 downgrades `python-dateutil` from 4.0.0 to 2.9.0.post0, because botocore requires `python-dateutil<3`. mininet's `uv sync --frozen` before the 05:00 run would apply that to the daily run's environment, which this step must not change. The change is held for oiler's ruling; until then a hand publish runs with `uv run --no-sync --with boto3`.
 
 ## Design
 
