@@ -129,6 +129,10 @@ for season in ${OPTIONAL_SEASONS[@]+"${OPTIONAL_SEASONS[@]}"}; do
     fi
 done
 
+# 5. The manifest: the set id and each file's size and SHA-256
+# (browser/data_manifest.py). Written last, so it describes exactly what's in DST.
+python3 -I "$REPO_ROOT/browser/data_manifest.py" "$DST"
+
 echo "Synced runtime_data:"
 ls -lh "$DST"/*/
 echo "Seasons in image: ${REQUIRED_SEASONS[*]} (required)${shipped}${skipped:+ | skipped:$skipped}"

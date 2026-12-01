@@ -12,6 +12,8 @@ Rulings: Decision Queue D128 (publish to object storage; the app pulls; code dep
 
 Filled in as the work lands.
 
+- **Step 1, the manifest.** `browser/data_manifest.py` builds and writes the manifest; standard library only, so `browser/sync-runtime-data.sh` runs it by path with `python3 -I` as its last step. Each season entry carries the scored-game count beside `games_through`, so the publish's game-count check reads the published manifest instead of downloading the published `league.db`. The module also names the five required paths, the same five the Dockerfile guard checks. `browser/runtime_data/manifest.json` is gitignored.
+
 ## Design
 
 ### What exists today

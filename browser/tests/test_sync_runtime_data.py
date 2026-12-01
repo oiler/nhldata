@@ -1,3 +1,4 @@
+import json
 import os
 import sqlite3
 import subprocess
@@ -9,11 +10,11 @@ REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "browser" / "sync-runtime-data.sh"
 # The tiers in browser/sync-runtime-data.sh. REQ is the default season.
 REQ, OPT = "2026", "2025"
-_OTHER_TABLES = ["games", "points_5v5", "events_5v5", "onice_5v5", "elite_forwards",
+_OTHER_TABLES = ["points_5v5", "events_5v5", "onice_5v5", "elite_forwards",
                  "elite_defensemen", "player_metrics", "constants"]
 
 
-def _league_db(path, ids, birth=True):
+def _league_db(path, ids, birth=True, games=3):
     path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(path)
     con.execute("CREATE TABLE competition (playerId INTEGER, position TEXT)")
@@ -21,6 +22,9 @@ def _league_db(path, ids, birth=True):
     con.execute("CREATE TABLE players (playerId INTEGER, birthDate TEXT)")
     con.executemany("INSERT INTO players VALUES (?, ?)",
                     [(i, "2000-01-01" if birth else None) for i in ids])
+    con.execute("CREATE TABLE games (gameId INTEGER, gameDate TEXT, awayTeam_score INTEGER)")
+    con.executemany("INSERT INTO games VALUES (?, ?, 3)",
+                    [(g, f"2026-11-{g:02d}") for g in range(1, games + 1)])
     for t in _OTHER_TABLES:
         con.execute(f"CREATE TABLE {t} (x INTEGER)")
     con.commit()
@@ -216,3 +220,24 @@ def test_optional_season_zero_byte_csv_names_check(tmp_path):
     assert r.returncode == 0, r.stderr
     assert "empty" in _warning_line(r.stderr)
     assert _opt_absent(dst)
+
+
+def test_sync_writes_a_manifest_of_the_shipped_files(tmp_path):
+    dst = tmp_path / "rt"
+    r = _run(_src(tmp_path, bursts_opt="none"), dst)
+    assert r.returncode == 0, r.stderr
+    m = json.loads((dst / "manifest.json").read_text())
+    assert [f["path"] for f in m["files"]] == [
+        "2024/league.db", "2025/edm.db", f"{REQ}/league.db", f"{REQ}/player_bursts.csv",
+        "goalies.db"]
+    assert m["seasons"][REQ] == {"games_through": "2026-11-03", "games": 3}
+
+
+def test_failed_sync_leaves_the_manifest_alone(tmp_path):
+    src = _src(tmp_path, birth_req=False)
+    dst = tmp_path / "rt"
+    dst.mkdir()
+    (dst / "manifest.json").write_text("last good")
+    r = _run(src, dst)
+    assert r.returncode != 0
+    assert (dst / "manifest.json").read_text() == "last good"
