@@ -20,7 +20,7 @@ mininet publishes data to Fly's object storage (Tigris) after each daily run, an
   - D130 (2026-12-01): two buckets. A public one for the play files, and a private one for the site's databases, read by the app with its own key.
   - oiler moved this ahead of the correction re-check on 2026-11-30.
 - **Parts, each released on its own:**
-  1. The site's data files: a publish step on mininet, and the app's download and swap. After this the site updates itself each morning.
+  1. The site's data files: a publish step on mininet, and the app's download and swap. After this the site updates itself each morning. Designed as v3.5.0 in `docs/versions/3.5.0/README.md`.
   2. The per-season play files, published the same way, and the separate viewer.
   3. The play table on the game page.
 - **Constraints carried over:**
