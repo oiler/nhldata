@@ -4,6 +4,8 @@ data/
 temp/
 __pycache__
 .env
+.env.*
+!.env.example
 
 *archive*
 
@@ -21,6 +23,9 @@ docs/fly-deploy-runbook.md
 CLAUDE.local.md
 .claude/settings.local.json
 tmp/
+
+# Lock files orko-review leaves in a review run
+docs/versions/*/reviews/**/.lock
 
 # Editable-install metadata (pip install -e .)
 *.egg-info/

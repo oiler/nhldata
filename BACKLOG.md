@@ -4,6 +4,13 @@ Everything not promised yet. An item gains authority only when it moves into `RO
 
 ## Items
 
+### Add SECURITY.md (soon)
+
+The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long ago, and v3.5.0 added bucket credentials on two machines. oiler asked on 2026-12-13 for it soon.
+
+- **What it covers:** what's public (the site, the repository), what's private (the data bucket, the Anthropic key), where each secret lives (Fly secrets; `~/.config/nhl/pipeline.env` on mininet, mode 600), and how to rotate each key.
+- **With it:** a security review before each release, using the `web-security` skill, as the pathway says.
+
 ### Idea notes
 
 - **Shooters:** off-wing and handedness effects on shot quality. A research direction. `research/shooters/docs/2026-05-10-shooters.md`
