@@ -52,7 +52,7 @@ def load_bursts(season: str = DEFAULT_SEASON, csv_path=None) -> pd.DataFrame:
 def bursts_for(season: str) -> pd.DataFrame:
     """load_bursts(season) indexed by playerId, cached for the process lifetime.
 
-    Burst CSVs change only on a manual Edge run; restart the app after one.
+    browser/data_refresh.py clears this cache when it switches to a newer data set.
     """
     return load_bursts(season).set_index("playerId")
 

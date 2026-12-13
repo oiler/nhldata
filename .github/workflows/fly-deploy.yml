@@ -9,9 +9,9 @@
 # To deploy, from the repo root:
 #   ./browser/sync-runtime-data.sh && flyctl deploy
 #
-# Kept (dispatch-only) so the job definition survives for whenever the runtime
-# data moves off the image — a Fly volume or object storage — at which point
-# the push trigger can come back.
+# Kept (dispatch-only). Since v3.5.0 new data reaches the site from object
+# storage without a deploy, but code deploys stay manual with oiler's approval
+# (D79, D128), so the push trigger stays off.
 name: Deploy to Fly
 
 on:

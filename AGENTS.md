@@ -22,12 +22,15 @@ NHL game data analytics: a data pipeline that turns public NHL API data into sec
 - `research/<study>/docs/`: a study's design, plans, pre-registration, and reports. New research documents go here, not in `docs/versions/`. Artifacts.
 - `docs/commands.md`, `docs/data-limitations.md`, `docs/elite-classification-model.md`, `docs/team-deployment-analysis.md`, `docs/2024-season-support-status.md`: standing reference documents.
 - `resources/`: reference material, including `Rules Coincidental Penalties.md` (NHL Rule 19 and Table 13), `NHL API Documentation.md`, and `SITUATIONCODE_REFERENCE.md`.
-- `browser/`: the Dash app the Docker image ships, with `sync-runtime-data.sh`, which copies built data into `browser/runtime_data/` before a deploy, and `verify_runtime_data.py`, which checks it.
+- `browser/`: the Dash app the Docker image ships, with `sync-runtime-data.sh`, which copies built data into `browser/runtime_data/` before a deploy and writes its manifest, and `verify_runtime_data.py`, which checks it.
+  - `data_refresh.py`: in the image, downloads a newer published data set from the private Tigris bucket and switches the app to it (v3.5.0). Off unless `BUCKET_NAME` is set.
+  - `data_manifest.py`: builds the manifest that names a data set and each file's size and SHA-256. `data_store.py`: the bucket behind one small interface, with a folder stand-in for tests.
 - `pipeline/`: everything the daily run and a season rebuild run.
   - `nhlgame.py`: the raw-data fetcher. `flatten_boxscore.py`, `flatten_plays.py`, `gamecheck.py`, and `discover_test_games.py` sit beside it.
   - `timelines/`, `competition/`, `players/`, `edge/`: steps that turn raw data into derived data.
   - `build_dbs/`: the `build_*_db.py` scripts that build the browser's databases.
   - `orchestrator/`: the daily pipeline runner. A systemd timer on mininet starts it at 05:00 Eastern; the units are in `orchestrator/systemd/`.
+  - `publish_data.py`: uploads the site's data set to the private Tigris bucket after each successful daily run, as the service's `ExecStartPost`. It runs the deploy checks first and refuses a set with fewer games than the published one.
   - `mirror-data.sh`: run on the laptop. It pulls every season folder from mininet and pushes `data/generated/` back.
   - `paths.py`: the one place pipeline and research code find `data/`. `NHL_DATA_DIR` overrides it.
 - `research/<study>/`: a study's code beside its `docs/`. `research/goalies/` holds the goalie models; `research/shooters/` holds the off-wing scripts.
@@ -42,7 +45,8 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 - **Daily pipeline:** it runs on mininet, an always-on Mac mini running Ubuntu, reached with `ssh mininet` over Tailscale. To start a run by hand there: `systemctl --user start nhl-pipeline.service`. To read its output: `journalctl --user -u nhl-pipeline.service`. The run log is `~/nhl-data/<season>/logs/<date>.md`.
 - **Rebuild a season from raw files:** on mininet, in `~/nhl` with the settings from `~/.config/nhl/pipeline.env` exported: `uv run python pipeline/orchestrator/sync_season.py <season>`.
 - **Mirror:** `./pipeline/mirror-data.sh` on the laptop, before a deploy or before reading current data.
-- **Deploy:** `./pipeline/mirror-data.sh`, then `./browser/sync-runtime-data.sh`, then `fly deploy`. Claude deploys only after oiler approves that deploy. Deploy locally only, never from CI.
+- **Publish data by hand:** on mininet, with the settings exported: `uv run --no-sync python pipeline/publish_data.py`. The daily run does this itself after each successful run; the live site picks up a new set within about 10 minutes of a request.
+- **Deploy:** `./pipeline/mirror-data.sh`, then `./browser/sync-runtime-data.sh`, then `fly deploy`. A deploy ships code and the baked fallback copy of the data; new data reaches the site without one. Claude deploys only after oiler approves that deploy. Deploy locally only, never from CI.
 - `docs/commands.md` lists the rest.
 
 ## Technical stack
@@ -51,6 +55,7 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 - `pandas`: data processing.
 - `requests` and `BeautifulSoup`: HTML scraping when the API returns nothing.
 - Plotly Dash: the browser app. SQLite: its databases.
+- `boto3`: the S3 client for Fly's object storage (Tigris), in the publish step and the app.
 - Outputs are JSON for programs and CSV for analysis.
 
 ## Project rules
@@ -60,7 +65,7 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 - **Validate against official sources.** Outputs must match official NHL statistics exactly: ESPN box scores for game summaries, NHL.com for time on ice, and established scrapers (Hockey-Scraper patterns) as a cross-check.
 - **Python, not R.** Use Python tools and libraries for everything.
 - **Git.** Trunk-based development (D50, 2026-11-17). Work one change at a time on `master`. Claude commits each change once the tests pass, and pushes it to `hub`. Each commit leaves `master` working, because mininet pulls `master` before its 05:00 run: don't leave a change half-done on `master` across 05:00.
-- **Data.** mininet is the only writer of every `data/<season>/` folder: the daily run, and any job that fetches from the NHL or rebuilds a season. The laptop's copy is a read-only mirror. The laptop is the only writer of `data/generated/`, the cross-season research outputs. Laptop work that needs to write season data points `NHL_DATA_DIR` at a scratch copy (D76, 2026-11-23).
+- **Data.** mininet is the only writer of every `data/<season>/` folder: the daily run, and any job that fetches from the NHL or rebuilds a season. It's also the only writer of the site's data bucket (D128). The laptop's copy is a read-only mirror. The laptop is the only writer of `data/generated/`, the cross-season research outputs. Laptop work that needs to write season data points `NHL_DATA_DIR` at a scratch copy (D76, 2026-11-23).
 - **Deploys.** Pause for oiler's approval before every Fly deploy. A push doesn't deploy: `fly-deploy.yml` runs only by hand.
 - **Releases.** A release's close-out uses the document steps in `docs/versions/README.md`. Claude tags each release with an annotated tag and publishes a GitHub Release whose notes are the version's `CHANGELOG.md` section (oiler, 2026-11-18).
 - Never capitalize "oiler".
@@ -84,6 +89,23 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 - Test computations, not callbacks. For each new feature, add a targeted test for the pandas or math logic it touches. Full Dash callback tests aren't needed.
 - Use synthetic data. Build small DataFrames in tests instead of reading real data files. `test_player_metrics.py` and `test_deployment_metrics.py` show the pattern.
 - Shared metric logic lives in `browser/metrics.py`. Both `build_league_db.py` and `filters.py` use the wPPI, wPPI+, and `avg_toi_share` calculation there. Change `metrics.py`; never duplicate metric logic.
+
+## Keep the documents in sync
+
+Several documents describe the same behavior. A change updates every document its row names, in the same commit.
+
+| A change to | Also update |
+|---|---|
+| A file or folder added, moved, or removed | `AGENTS.md` "Files", and `README.md` if it describes it |
+| How data is built, published, or reaches the site | `README.md` "How the Data Gets Built" and "Deployment", `AGENTS.md` "Commands", `docs/commands.md` |
+| A command, script, or its arguments | `docs/commands.md`, and `AGENTS.md` "Commands" if it's listed there |
+| A secret, key, or where one is kept | `README.md` "Deployment", and `SECURITY.md` once it exists |
+| A dependency or its pin | the comment beside it in `pyproject.toml` or `browser/requirements.txt`, and `AGENTS.md` "Technical stack" for a new one |
+| A stat's definition | `GLOSSARY.md`, and the browser's glossary in `browser/glossary.py` |
+| A known gap in the data | `docs/data-limitations.md` |
+| A decision answered | `DECISIONS.md` |
+
+Before committing, search the documents outside `docs/versions/`, `docs/context/`, `docs/plans/`, `docs/history.md`, and `research/*/docs/` for every name the change added, renamed, or removed, and fix each match that disagrees with the code.
 
 ## External references
 

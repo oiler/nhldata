@@ -30,7 +30,8 @@ def season_date_range(season: str = DEFAULT_SEASON) -> tuple[str, str]:
 def data_through(season: str) -> str:
     """'Games through Nov 22, 2026' for the season's latest scored game, or ''.
 
-    The deployed image is rebuilt by hand, so this tells readers how old its data is.
+    It follows whichever data set the app reads, baked or downloaded, so it tells
+    readers how current the site is.
     """
     df = league_query(
         "SELECT MAX(gameDate) AS max_d FROM games WHERE awayTeam_score IS NOT NULL",

@@ -95,9 +95,24 @@ Raw data (boxscores, plays, meta, shifts) must already be downloaded.
 uv run python browser/app.py
 ```
 
+### Publish the site's data by hand
+The daily run does this after each successful run. On mininet, in `~/nhl`:
+```bash
+set -a; . ~/.config/nhl/pipeline.env; set +a
+uv run --no-sync python pipeline/publish_data.py
+```
+It refuses, and uploads nothing, when a deploy check fails or the 2026 `league.db` holds fewer games than the published set.
+
+### See what the bucket holds
+On mininet, with the settings exported as above:
+```bash
+uv run --no-sync python -c "from browser.data_store import store_from_env; print(store_from_env().list_keys(''))"
+```
+
 ### Fly
 ```bash
+./pipeline/mirror-data.sh
+./browser/sync-runtime-data.sh
 fly deploy --remote-only
-
-./browser/sync-runtime-data.sh 
 ```
+A deploy ships code and the baked fallback copy of the data. New data reaches the site without one.

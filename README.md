@@ -18,6 +18,7 @@ The pipeline starts with the NHL API. Each night:
 - Second-by-second timelines are generated from the shift data, tracking exactly who was on the ice for each second of 5v5 play
 - Competition scores are computed from those timelines — who each player shared the ice with, and who they faced
 - The browser database is rebuilt from everything above
+- The site's data files are checked and published to Fly's object storage, and the live site switches to them within minutes, with no deploy
 
 A Claude-powered orchestrator runs this every morning at 05:00 Eastern on an always-on machine, validates each step, and reports what was processed.
 
@@ -68,13 +69,22 @@ The `browser/` app deploys to Fly.io. See `resources/vps-setup-guide-fly.md`
 for the platform-level setup and `docs/plans/2026-05-07-fly-deploy.md` for the
 implementation plan.
 
-### Refresh production data
+### How new data reaches the site
+
+Since v3.5.0, mininet publishes the site's data files to a private Tigris bucket after each successful daily run (`pipeline/publish_data.py`). The app checks the bucket's manifest when a worker starts and on a request at most every 10 minutes, downloads a newer set, verifies every file's SHA-256, and switches to it. No deploy is needed for new data.
+
+- **Bucket:** `nhl-site-data`, private, attached to the `nhl-browser` app.
+- **Keys:** the app holds a read-only key as Fly secrets (`BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`). mininet holds a read-write key in `~/.config/nhl/pipeline.env`, mode 600.
+- **Fallback:** the image still carries a checked, baked copy, so the app starts and serves data when the bucket can't be reached.
+- **Roll back:** remove the bucket secrets from the app and it reads the baked copy; remove `ExecStartPost` from the service and mininet stops publishing.
+
+### Deploy code
 
 ```bash
 # 1. Mirror the pipeline machine's data to this checkout
 ./pipeline/mirror-data.sh
 
-# 2. Sync to runtime_data/
+# 2. Sync to runtime_data/ (the baked fallback copy, and its manifest)
 ./browser/sync-runtime-data.sh
 
 # 3. Deploy
@@ -96,5 +106,6 @@ files baked in. Before the first `fly deploy`, run:
 ./browser/sync-runtime-data.sh
 ```
 
-This copies the four runtime files (`league.db` for 2024 and 2025, `edm.db`,
-`player_bursts.csv`) from `data/<season>/generated/...` into `runtime_data/`.
+This checks and copies the seven runtime files (`league.db` for 2024, 2025, and
+2026, `player_bursts.csv` for 2025 and 2026, `2025/edm.db`, and `goalies.db`)
+from `data/` into `runtime_data/`, and writes `runtime_data/manifest.json`.
