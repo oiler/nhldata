@@ -115,3 +115,20 @@ def test_publish_prunes_to_the_newest_three_sets(tmp_path):
 def test_main_without_bucket_settings_fails(tmp_path, monkeypatch):
     monkeypatch.delenv("BUCKET_NAME", raising=False)
     assert pd_.main([]) == 1
+
+
+def test_service_publishes_after_a_successful_run():
+    """ExecStartPost runs only when ExecStart exits 0; a failed publish fails the service."""
+    from pipeline.paths import repo_root
+
+    unit = (repo_root() / "pipeline/orchestrator/systemd/nhl-pipeline.service").read_text()
+    lines = [l for l in unit.splitlines() if l.startswith("ExecStartPost=")]
+    assert lines == ["ExecStartPost=%h/.local/bin/uv run --no-sync python pipeline/publish_data.py"]
+
+
+def test_boto3_is_a_pipeline_dependency():
+    import tomllib
+    from pipeline.paths import repo_root
+
+    deps = tomllib.loads((repo_root() / "pyproject.toml").read_text())["project"]["dependencies"]
+    assert any(d.startswith("boto3") for d in deps)

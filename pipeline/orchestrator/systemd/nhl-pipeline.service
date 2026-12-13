@@ -36,6 +36,11 @@ ExecStartPre=-/usr/bin/git pull --ff-only
 # A failed sync stops the run: the code and its packages may no longer match.
 ExecStartPre=%h/.local/bin/uv sync --frozen --no-dev
 ExecStart=%h/.local/bin/uv run --no-sync python pipeline/orchestrator/runner.py
+# Publish the site's data to object storage (v3.5.0). Runs only when the run
+# above exits 0. A refused publish (a failed check, or fewer games than the
+# published set) marks the service failed, which pipeline/mirror-data.sh reports.
+# Needs BUCKET_NAME and the write key in pipeline.env.
+ExecStartPost=%h/.local/bin/uv run --no-sync python pipeline/publish_data.py
 
 # A hung run ends instead of blocking the next day's.
 TimeoutStartSec=3h
