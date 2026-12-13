@@ -146,6 +146,10 @@ Record each result under "Results."
 
 ## Results
 
+### Step 4, the bucket and keys
+
+- 2026-12-13: oiler created `nhl-site-data`, private and attached to `nhl-browser`, with the keys `nhl-site-read` (`ReadOnly`, set as the app's secrets) and `nhl-mini-write` (`ReadWrite`, in mininet's `pipeline.env`, mode 600). The first write key's secret was lost before it was used; it was deleted and replaced. From mininet, listing the bucket with the write key returned `[]`.
+
 ### Measured during the build (2026-12-01, local Docker image, moto as the S3 stand-in)
 
 - **Memory.** Importing boto3 adds 27 MB to a worker and creating the S3 client 13 MB more, about 40 MB per worker and 80 MB across two. After warming the same pages, worker RSS was 99 MB each without a bucket configured and 139 to 147 MB with one; all three gunicorn processes together, about 225 MB versus 314 MB of the machine's 512 MB. Decision Queue D139 asks whether to keep boto3 in the app.
