@@ -167,6 +167,8 @@ Record each result under "Results."
 - **3. Bad manifests (passed, 2026-12-13, local image against moto).** A manifest naming `../../app/browser/app.py` and then one with a wrong checksum for `2026/league.db`: each time both workers logged the `ManifestError` (`unknown path in manifest`, then `2026/league.db doesn't match the manifest`) and kept serving the baked set, data date Nov 29.
 - **4. Swap under load (passed, 2026-12-01, local image against moto).** See "Measured during the build."
 
+- **5. Deploy (2026-12-13).** oiler approved; Fly release v43, built with `--no-cache` from the laptop's Dec 1 mirror (baked set `20261213T143057Z`, games through Nov 30). The site answered 200 and the season bar read "Games through Nov 30, 2026". The app read the bucket with no error logged, and switched to nothing, because the baked set id is newer than the published one. After loading four pages the machine reported 209 MB available of 472 MB (`/proc/meminfo`).
+
 ## Close-out
 
 - [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
