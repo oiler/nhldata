@@ -10,6 +10,7 @@ NHL game data analytics: a data pipeline that turns public NHL API data into sec
 - `PROJECT.md`: why the product exists and what guides its tradeoffs. Evergreen.
 - `DESIGN.md`: the browser's visual design system. Evergreen.
 - `ROADMAP.md`: planned work, in order. The controlling document.
+- `DECISIONS.md`: the project's rulings, append-only, numbered as in the Decision Queue. Controlling: a later entry that names an earlier one replaces it. When an nhl decision is answered, append it here in the same change as the work it governs.
 - `BACKLOG.md`: everything not promised yet. Not promised.
 - `CHANGELOG.md`: what shipped, for someone who uses it.
 - `GLOSSARY.md`: definitions of the project's stats and terms.
