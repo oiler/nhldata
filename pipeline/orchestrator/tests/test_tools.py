@@ -76,3 +76,12 @@ def test_build_league_db(mock_run):
     mock_run.return_value = _mock_run_success("competition: 32000 rows")
     result = build_league_db(season="2025")
     assert result["status"] == "ok"
+
+
+@patch("pipeline.orchestrator.tools.build.subprocess.run")
+def test_build_league_db_allows_thirty_minutes(mock_run):
+    # mininet's build took 271 s at about 400 games and passed 300 s near 470,
+    # when a 300 s limit killed it partway and left a partial league.db.
+    mock_run.return_value = _mock_run_success()
+    build_league_db(season="2026")
+    assert mock_run.call_args.kwargs["timeout"] >= 1800

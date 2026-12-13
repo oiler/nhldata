@@ -58,6 +58,8 @@ mininet is the Mac mini (Macmini4,1, Ubuntu 24.04) that the daily pipeline is mo
 
 - **Run the disk's full surface test.** No SMART self-test has ever run on its drive, the original 2010 Toshiba MK3255GSXF. `sudo smartctl -t long /dev/sda` takes about 2.5 hours in the background, and `sudo smartctl -l selftest /dev/sda` shows the result. The drive passed its health check with no reallocated or pending sectors.
 - **Recheck `Load_Cycle_Count`.** It read 3,848,578 on 2026-11-23, about six times the usual rating for a laptop drive. `hdparm -B 254` turns off the aggressive head parking that causes it. A day or more after that change, confirm the count has stopped climbing.
+- **Build `league.db` into a temporary file and rename it.** `build_league_db.py` deletes `league.db` and writes it table by table, so a build that's killed leaves a partial file. From 2026-12-11 to 12-13 the orchestrator's 300-second limit killed it every morning, and the file lacked `player_metrics` and `constants`. The limit is now 1800 seconds; a rename at the end would remove the partial-file window entirely. `ROADMAP.md` lists this as a constraint on the current milestone. Found during v3.5.0.
+- **Make the runner fail when a step fails.** On those three mornings the agent reported the timed-out build in its summary, but the service exited 0, so `mirror-data.sh` gave no warning. Found during v3.5.0.
 - **Power loss needs a person.** The mini doesn't turn itself back on after a power cut; someone has to press the button. oiler is putting it on a battery backup. Until the run's notification covers a run that never started, a power cut shows up only as silence.
 
 ---

@@ -156,6 +156,10 @@ Record each result under "Results."
 - **Swap under load.** Four loops requested `/skaters`, `/goalies`, `/teams`, and the season bar's data-date callback for 13 minutes against an image whose baked copy was one game day behind. The workers switched at start (one file downloaded, six copied, data date Nov 29 to Nov 30), and again 10 minutes after a second publish (all seven copied). 190,980 requests, every one 200; the gunicorn access log shows no other status.
 - **Publish against an S3 API.** `pipeline/publish_data.py` against moto uploaded seven files and `manifest.json` and reported 435 games for 2026, matching the laptop's mirror.
 
+### Step 5, the first publish
+
+- 2026-12-13: the first hand publish from mininet refused: the 2026 `league.db` lacked `player_metrics` and `constants`. The daily run's 300-second limit on `build_league_db.py` (`pipeline/orchestrator/tools/build.py`) had killed the build every morning since 2026-12-11; the build took 271 seconds at the v3.3.0 cutover and grows with the season's games. The service still exited 0. The limit is now 1800 seconds, committed on its own with oiler's approval; the atomic build and a failing exit status are in `BACKLOG.md`. The live site was unaffected, since it serves the baked copy.
+
 ## Close-out
 
 - [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
