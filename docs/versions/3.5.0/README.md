@@ -169,6 +169,8 @@ Record each result under "Results."
 
 - **5. Deploy (2026-12-13).** oiler approved; Fly release v43, built with `--no-cache` from the laptop's Dec 1 mirror (baked set `20261213T143057Z`, games through Nov 30). The site answered 200 and the season bar read "Games through Nov 30, 2026". The app read the bucket with no error logged, and switched to nothing, because the baked set id is newer than the published one. After loading four pages the machine reported 209 MB available of 472 MB (`/proc/meminfo`).
 
+- **2 and 5. The live app downloads a published set (passed, 2026-12-13).** Run on the live app instead of locally, because the read key exists only as a Fly secret. oiler published set `20261213T143452Z` from mininet. At 14:43:15 UTC, ten minutes after the workers' start-up check, worker 605 logged `downloaded 1 files, copied 6 unchanged` and switched; worker 604 found the folder on disk three seconds later, verified it, and switched without downloading. The live data date polled every 30 seconds went from "Games through Nov 30, 2026" to "Dec 12, 2026" at 14:43:48 and stayed there.
+
 ## Close-out
 
 - [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
