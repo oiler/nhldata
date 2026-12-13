@@ -160,6 +160,13 @@ Record each result under "Results."
 
 - 2026-12-13: the first hand publish from mininet refused: the 2026 `league.db` lacked `player_metrics` and `constants`. The daily run's 300-second limit on `build_league_db.py` (`pipeline/orchestrator/tools/build.py`) had killed the build every morning since 2026-12-11; the build took 271 seconds at the v3.3.0 cutover and grows with the season's games. The service still exited 0. The limit is now 1800 seconds, committed on its own with oiler's approval; the atomic build and a failing exit status are in `BACKLOG.md`. The live site was unaffected, since it serves the baked copy.
 
+- 2026-12-13: rebuilt by hand on mininet, `build_league_db.py 2026` took 6 min 21 s (381 s) at 526 games. The publish then succeeded: set `20261213T142213Z`, 7 files, 526 games for 2026.
+
+### Human test
+
+- **3. Bad manifests (passed, 2026-12-13, local image against moto).** A manifest naming `../../app/browser/app.py` and then one with a wrong checksum for `2026/league.db`: each time both workers logged the `ManifestError` (`unknown path in manifest`, then `2026/league.db doesn't match the manifest`) and kept serving the baked set, data date Nov 29.
+- **4. Swap under load (passed, 2026-12-01, local image against moto).** See "Measured during the build."
+
 ## Close-out
 
 - [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
