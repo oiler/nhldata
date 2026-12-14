@@ -4,9 +4,9 @@
 
 Part 2 of the `ROADMAP.md` milestone "Keep the live site current, and publish the play data." After each daily run, mininet publishes each season's play-by-play, second-by-second timelines, and game rosters as Parquet files to a public Tigris bucket, and a new page in the app, `/plays`, reads them in the visitor's browser.
 
-Rulings: D109 (play data as one Parquet file per season in a public bucket, read in the browser), D129 (mininet uploads), D130 (a public bucket for the play files), D128 (code deploys stay manual), D76 (mininet is the only writer of season data), and D138 (a new package joins `uv.lock` in the commit that wires it into the service). Proposed, waiting for oiler in the Decision Queue: D167 to D173.
+Rulings: D109 (play data as one Parquet file per season in a public bucket, read in the browser), D129 (mininet uploads), D130 (a public bucket for the play files), D128 (code deploys stay manual), D76 (mininet is the only writer of season data), and D138 (a new package joins `uv.lock` in the commit that wires it into the service). D167 to D173 (2026-12-14): timelines ship, the columns and roster file, the viewer as an app page, the public bucket, no raw play log, the Parquet writer, and the browser's reader.
 
-**Status:** design, waiting for oiler's sign-off. No code until then. The design below assumes the recommendation of each open decision; an answer that differs changes the section it names.
+**Status:** design. oiler accepted D167 to D173 on 2026-12-14; waiting for oiler's sign-off on the design before any code.
 
 ## What the release changes
 
@@ -14,9 +14,11 @@ Filled in as the work lands.
 
 ## Design
 
-### Open decisions
+### Decisions
 
-| Decision | Recommendation | Sections it shapes |
+All accepted 2026-12-14.
+
+| Decision | Ruling | Sections it shapes |
 |---|---|---|
 | D167, timelines | Ship them, as their own file | "The files" |
 | D168, columns and names | NHL fields in snake_case, team abbreviations joined, names in a per-game roster file | "The files" |

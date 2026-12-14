@@ -125,3 +125,40 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 
 - **Ruling:** Keep boto3 in the app image and watch Fly's memory after the deploy.
 - **Why:** It adds about 80 MB across two workers, and the machine still had about 200 MB available.
+
+### D167 (2026-12-14): Timelines ship with the play files
+
+- **Ruling:** Each season's second-by-second timelines go to the public bucket beside its play-by-play, as their own Parquet file, with each side's skaters as a list of player IDs.
+- **Why:** About 7 MB a full season; the viewer can show who was on the ice for every play, and reads only one game's rows.
+- **Adds to:** D109, which covered play-by-play only.
+
+### D168 (2026-12-14): Play file columns
+
+- **Ruling:** The play file keeps the NHL's own fields under snake_case names, without the highlight-clip URLs, French fields, or running totals. The event team's abbreviation is joined in. Player names aren't: a per-game roster file, from the play log's `rosterSpots`, names every player ID in both files.
+- **Why:** Ten name columns would repeat the roster, and sweater numbers change by game.
+
+### D169 (2026-12-14): The play viewer is a page in the app
+
+- **Ruling:** The viewer is a Dash page, `/plays`, whose JavaScript reads the Parquet files from the public bucket in the visitor's browser. Part 3 reuses its reader.
+- **Why:** A static page uploaded by mininet would ship viewer code on every push without approval, the reason D128 rejected a daily deploy.
+
+### D170 (2026-12-14): The public play bucket
+
+- **Ruling:** An organization-owned public bucket, `nhl-play-data`. CORS allows `GET` and `HEAD` from `https://app.nhldata.org` and `http://localhost:8050`, allows the `Range` header, and exposes `Content-Length`, `Content-Range`, `Accept-Ranges`, and `ETag`. mininet writes with the existing `nhl-mini-write` key, given `ReadWrite` on this bucket. Files go in set folders that are never overwritten, under a manifest written last.
+- **Why:** Fly attaches one bucket per app, and `nhl-browser` has `nhl-site-data`. A second key would sit in the same file on the same machine. A file replaced during a browser's range reads would mix two versions.
+
+### D171 (2026-12-14): The NHL's raw play log isn't republished
+
+- **Ruling:** The public bucket carries only the project's derived tables, with no NHL media URLs, and the viewer and the bucket's README name the NHL as the source and say the site isn't affiliated with it.
+- **Why:** No published terms cover `api-web.nhle.com`; NHL.com's terms govern "NHL Content." Publishing only derived tables lowers the exposure without removing it, and the raw log is one API call away for anyone.
+- **Settles:** D109's open point on republishing the raw play log in bulk.
+
+### D172 (2026-12-14): The Parquet writer
+
+- **Ruling:** mininet writes the play files with the `duckdb` Python package, pinned in `pyproject.toml` and `uv.lock`, added in the commit that wires the play publish into the service.
+- **Why:** `uvx` would download an unlocked version during the 05:00 run. Same timing as D138.
+
+### D173 (2026-12-14): The browser's Parquet reader
+
+- **Ruling:** The viewer reads Parquet with hyparquet, pinned and served from `browser/assets/`, not a CDN.
+- **Why:** The viewer filters one game and joins it to the roster, which needs no SQL engine. DuckDB-Wasm downloads several MB first and has the Firefox range-request concern D109 noted.

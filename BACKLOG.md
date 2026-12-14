@@ -37,6 +37,12 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 - **What it covers:** what's public (the site, the repository), what's private (the data bucket, the Anthropic key), where each secret lives (Fly secrets; `~/.config/nhl/pipeline.env` on mininet, mode 600), and how to rotate each key.
 - **With it:** a security review before each release, using the `web-security` skill, as the pathway says.
 
+### Flattened plays for 2021-22 and 2022-23
+
+- `data/2021/` and `data/2022/` have timelines but no `generated/flatplays/`: those seasons were backfilled without the flattening step. v3.6.0 publishes play files for 2023 onward only.
+- The fix: run `pipeline/flatten_plays.py` for each season on mininet (D76), then publish both seasons' play files by hand.
+- Found while designing v3.6.0 (2026-12-14).
+
 ### Idea notes
 
 - **Shooters:** off-wing and handedness effects on shot quality. A research direction. `research/shooters/docs/2026-05-10-shooters.md`
