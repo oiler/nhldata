@@ -19,6 +19,10 @@ Filled in as the work lands.
   - Every ID and number column is cast strictly: a value that doesn't parse refuses the build, instead of becoming empty.
   - Full-season sizes, from 2023's 1,312 games: plays 7.5 MB, timelines 12.7 MB, rosters 0.15 MB; 2023 builds in 7 seconds. The design estimated 11 MB for plays and timelines together. The skater lists are most of the difference: as `|`-joined text, timelines would be 7.5 MB. They stay lists, as D167 says; showing one game costs about 0.6 MB, and three sets of four seasons stay under 250 MB.
   - The plays file's metadata footer is 217 KB, because of its 51 row groups and 38 columns, and the timelines' is 84 KB. The viewer reads both once per visit. Step 5 measures what a game costs to load, and fewer row groups is the lever if it's too much.
+- **Step 2, the publish.** `publish_data.py --plays [--seasons ...]`, with `pipeline/tests/test_publish_plays.py`; not in the service. `browser/data_store.py` gains `copy` and the `cache_control` and `content_type` settings, and `store_from_env` takes the variable's name (`PLAY_BUCKET_NAME`). `publish_data.py` imports `play_files`, and so `duckdb`, only inside the play publish, so the site's 05:00 publish still loads on mininet without it; a test pins that.
+  - The bucket's `README.md` is `pipeline/play_bucket_README.md`, uploaded with each publish, so it can't drift from the columns. That removes the README upload from oiler's step 3.
+  - Checked against moto, an S3 stand-in, with the laptop's 2025 and 2026 data: a second publish rebuilt 2026, copied 2025's three files server-side, and every object kept `Cache-Control` and `Content-Type`. Tigris's copy is checked in the human test.
+  - `README.md` ("How the Data Gets Built") changes when the play publish joins the daily run, at step 6.
 
 ## Design
 
@@ -138,7 +142,7 @@ Each step is one commit on `master` with the full test suite passing. mininet pu
 
 1. `pipeline/play_files.py` and its tests. `duckdb` is used through `uv run --with` in tests and by hand until step 6 (D172, D138). Not wired into anything.
 2. `publish_plays` in `pipeline/publish_data.py`, behind a `--plays` flag, and the `data_store.py` additions, with tests. The daily run's command line doesn't pass `--plays`, so the service is unchanged.
-3. oiler creates the bucket and extends the key, as "oiler's steps" lists. Claude sets the CORS rule and uploads the bucket's `README.md`, with commands oiler runs on mininet.
+3. oiler creates the bucket and extends the key, as "oiler's steps" lists. Claude gives the command that sets the CORS rule, which oiler runs on mininet.
 4. Publish every season once by hand from mininet.
 5. The `/plays` page, `plays.js`, the vendored reader, and the CSP change, with tests for the page's Python side. oiler approves a deploy.
 6. Add `duckdb` to `pyproject.toml` and `uv.lock`, and add `--plays` to a second `ExecStartPost` line. oiler runs `systemctl --user daemon-reload` on mininet. The next morning, confirm the viewer shows the previous night's games.

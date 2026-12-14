@@ -109,6 +109,14 @@ Writes `plays.parquet`, `timelines.parquet`, and `rosters.parquet` for the publi
 uv run --no-sync --with duckdb==2.0.1 python pipeline/play_files.py 2026 /tmp/play-files/2026
 ```
 
+### Publish the play files by hand
+Not in the daily run until v3.6.0's step 6. On mininet, in `~/nhl`, with `PLAY_BUCKET_NAME` in `pipeline.env` and the settings exported as above:
+```bash
+uv run --no-sync --with duckdb==2.0.1 python pipeline/publish_data.py --plays
+uv run --no-sync --with duckdb==2.0.1 python pipeline/publish_data.py --plays --seasons 2023 2024 2025 2026
+```
+The first rebuilds the default season and copies every other published season from the current set; the second rebuilds the seasons it names. It refuses, and uploads nothing, when a build fails or a season holds fewer games than the published set. It also uploads `pipeline/play_bucket_README.md` as the bucket's `README.md`.
+
 ### See what the bucket holds
 On mininet, with the settings exported as above:
 ```bash

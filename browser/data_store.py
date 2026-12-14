@@ -28,15 +28,23 @@ class FolderStore:
     def download(self, key: str, dest) -> None:
         shutil.copyfile(self._path(key), dest)
 
-    def upload(self, path, key: str) -> None:
+    # A folder has no headers, so cache_control and content_type are accepted
+    # and dropped.
+    def upload(self, path, key: str, cache_control=None, content_type=None) -> None:
         p = self._path(key)
         p.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, p)
 
-    def put_bytes(self, key: str, data: bytes) -> None:
+    def put_bytes(self, key: str, data: bytes, cache_control=None,
+                  content_type="application/json") -> None:
         p = self._path(key)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
+
+    def copy(self, src: str, dst: str) -> None:
+        p = self._path(dst)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(self._path(src), p)
 
     def size(self, key: str) -> int | None:
         p = self._path(key)
@@ -87,12 +95,24 @@ class S3Store:
     def download(self, key: str, dest) -> None:
         self.client.download_file(self.bucket, key, str(dest))
 
-    def upload(self, path, key: str) -> None:
-        self.client.upload_file(str(path), self.bucket, key)
+    def upload(self, path, key: str, cache_control=None, content_type=None) -> None:
+        extra = {}
+        if cache_control:
+            extra["CacheControl"] = cache_control
+        if content_type:
+            extra["ContentType"] = content_type
+        self.client.upload_file(str(path), self.bucket, key, ExtraArgs=extra or None)
 
-    def put_bytes(self, key: str, data: bytes) -> None:
+    def put_bytes(self, key: str, data: bytes, cache_control=None,
+                  content_type="application/json") -> None:
+        extra = {"CacheControl": cache_control} if cache_control else {}
         self.client.put_object(Bucket=self.bucket, Key=key, Body=data,
-                               ContentType="application/json")
+                               ContentType=content_type, **extra)
+
+    def copy(self, src: str, dst: str) -> None:
+        """A server-side copy, which keeps the object's headers."""
+        self.client.copy_object(Bucket=self.bucket, Key=dst,
+                                CopySource={"Bucket": self.bucket, "Key": src})
 
     def size(self, key: str) -> int | None:
         from botocore.exceptions import ClientError
@@ -119,12 +139,15 @@ class S3Store:
                 Delete={"Objects": [{"Key": k} for k in keys[i:i + 1000]], "Quiet": True})
 
 
-def store_from_env() -> S3Store | None:
-    """An S3Store for $BUCKET_NAME, or None when no bucket is configured.
+def store_from_env(var: str = "BUCKET_NAME") -> S3Store | None:
+    """An S3Store for the bucket named in $<var>, or None when it isn't set.
+
+    BUCKET_NAME is the site's private bucket; PLAY_BUCKET_NAME is the public
+    play bucket (v3.6.0), which mininet writes with the same key.
 
     boto3 reads AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY from the
     environment; `fly storage create` sets them with BUCKET_NAME and
     AWS_ENDPOINT_URL_S3.
     """
-    bucket = os.environ.get("BUCKET_NAME")
+    bucket = os.environ.get(var)
     return S3Store(bucket) if bucket else None
