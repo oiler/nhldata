@@ -22,6 +22,9 @@ app = dash.Dash(
     use_pages=True,
     suppress_callback_exceptions=True,
     external_stylesheets=[dbc.themes.BOOTSTRAP],
+    # Served, but not put on every page: /plays imports its Parquet reader when
+    # a visitor picks a game (browser/assets/plays.js).
+    assets_ignore=r"\.mjs$",
 )
 server = app.server  # for gunicorn
 
@@ -194,7 +197,7 @@ def show_data_date(season):
     return data_through(season)
 
 
-_SEASON_PAGES = ("/games", "/teams", "/skaters", "/goalies")
+_SEASON_PAGES = ("/games", "/teams", "/skaters", "/goalies", "/plays")
 _SEASON_PAGE_PREFIXES = ("/team/", "/player/")
 
 

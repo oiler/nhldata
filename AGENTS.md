@@ -24,6 +24,7 @@ NHL game data analytics: a data pipeline that turns public NHL API data into sec
 - `resources/`: reference material, including `Rules Coincidental Penalties.md` (NHL Rule 19 and Table 13), `NHL API Documentation.md`, and `SITUATIONCODE_REFERENCE.md`.
 - `browser/`: the Dash app the Docker image ships, with `sync-runtime-data.sh`, which copies built data into `browser/runtime_data/` before a deploy and writes its manifest, and `verify_runtime_data.py`, which checks it.
   - `data_refresh.py`: in the image, downloads a newer published data set from the private Tigris bucket and switches the app to it (v3.5.0). Off unless `BUCKET_NAME` is set.
+  - `play_data.py`: the public play bucket's address (`PLAY_DATA_URL`, also in the CSP) and the `/plays` page's game list (v3.6.0). `pages/plays.py` is the page; `assets/plays.js` reads the Parquet files in the visitor's browser with `assets/vendor/hyparquet-1.35.1.mjs`, a bundle of hyparquet and fzstd that Dash serves but doesn't put on every page (`assets_ignore`).
   - `data_manifest.py`: builds the manifest that names a data set and each file's size and SHA-256. `data_store.py`: the bucket behind one small interface, with a folder stand-in for tests.
 - `pipeline/`: everything the daily run and a season rebuild run.
   - `nhlgame.py`: the raw-data fetcher. `flatten_boxscore.py`, `flatten_plays.py`, `gamecheck.py`, and `discover_test_games.py` sit beside it.

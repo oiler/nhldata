@@ -30,6 +30,7 @@ A multi-page Dash app serves all of the data. Everything is filterable by date r
 - Skaters — 5v5 stats for every player in the league: P/60, TOI, competition quality, deployment
 - Player — per-player season view with game-by-game breakdown
 - Elites — the top forwards and defensemen by production and deployment
+- Plays — every event in a game, with the skaters and goalie each team had on the ice, read in your browser from the public play files
 
 ## New Stat Models
 

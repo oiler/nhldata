@@ -37,6 +37,22 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 - **What it covers:** what's public (the site, the repository), what's private (the data bucket, the Anthropic key), where each secret lives (Fly secrets; `~/.config/nhl/pipeline.env` on mininet, mode 600), and how to rotate each key.
 - **With it:** a security review before each release, using the `web-security` skill, as the pathway says.
 
+### The CSP blocks the Bootstrap stylesheet on every page
+
+- `browser/app.py` loads `dbc.themes.BOOTSTRAP` from cdn.jsdelivr.net, and the CSP's `style-src` allows only `'self'`, so production browsers block it and log an error on every page. The site's look comes from `assets/style.css`, so nothing visibly breaks.
+- Either serve the Bootstrap CSS from `assets/` or drop it after checking which `dbc` components rely on it. Don't widen the CSP to a CDN.
+- Found while testing `/plays` with the production headers (2026-12-14). Pre-existing.
+
+### Trim the empty overtime seconds from timelines
+
+- After an overtime winner, the timeline keeps counting to 5:00 with situation code `0000`, including the goal's own second. `docs/data-limitations.md` has the detail.
+- The fix: end the overtime period at the game's last second in `pipeline/timelines/generate_timeline.py`, then rebuild. Check that no stat reads the padded seconds first.
+- Found while building the `/plays` viewer (v3.6.0, 2026-12-14).
+
+### The play table on the game page links to `/plays`
+
+- Until part 3 ships, a "Plays" link on `/game/<id>` to `/plays?game=<id>` would connect the two pages. `/plays` already accepts `?game=`.
+
 ### Flattened plays for 2021-22 and 2022-23
 
 - `data/2021/` and `data/2022/` have timelines but no `generated/flatplays/`: those seasons were backfilled without the flattening step. v3.6.0 publishes play files for 2023 onward only.

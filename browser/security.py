@@ -10,13 +10,16 @@ from flask import Flask
 from flask_talisman import Talisman
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from browser.play_data import play_data_url
+
 _CSP = {
     "default-src": "'self'",
     "script-src": ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:"],
     "font-src": ["'self'", "data:"],
-    "connect-src": "'self'",
+    # /plays reads the public play files from the bucket in the browser (v3.6.0).
+    "connect-src": ["'self'", play_data_url()],
     "frame-ancestors": "'none'",
     "base-uri": "'self'",
     "form-action": "'self'",
