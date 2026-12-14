@@ -31,8 +31,8 @@ NHL game data analytics: a data pipeline that turns public NHL API data into sec
   - `timelines/`, `competition/`, `players/`, `edge/`: steps that turn raw data into derived data.
   - `build_dbs/`: the `build_*_db.py` scripts that build the browser's databases.
   - `orchestrator/`: the daily pipeline runner. A systemd timer on mininet starts it at 05:00 Eastern; the units are in `orchestrator/systemd/`.
-  - `play_files.py`: writes one season's public play files, as Parquet: plays, second-by-second timelines, and game rosters (v3.6.0). Not in the daily run yet.
-  - `publish_data.py`: uploads the site's data set to the private Tigris bucket after each successful daily run, as the service's `ExecStartPost`. It runs the deploy checks first and refuses a set with fewer games than the published one. With `--plays`, it publishes the play files to the public bucket instead (v3.6.0), with `play_bucket_README.md` as that bucket's README.
+  - `play_files.py`: writes one season's public play files, as Parquet: plays, second-by-second timelines, and game rosters (v3.6.0).
+  - `publish_data.py`: uploads the site's data set to the private Tigris bucket after each successful daily run, as the service's `ExecStartPost`. It runs the deploy checks first and refuses a set with fewer games than the published one. With `--plays`, it publishes the play files to the public bucket instead (v3.6.0), with `play_bucket_README.md` as that bucket's README; the service runs that as a second `ExecStartPost`.
   - `mirror-data.sh`: run on the laptop. It pulls every season folder from mininet and pushes `data/generated/` back.
   - `paths.py`: the one place pipeline and research code find `data/`. `NHL_DATA_DIR` overrides it.
 - `research/<study>/`: a study's code beside its `docs/`. `research/goalies/` holds the goalie models; `research/shooters/` holds the off-wing scripts.
@@ -47,7 +47,7 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 - **Daily pipeline:** it runs on mininet, an always-on Mac mini running Ubuntu, reached with `ssh mininet` over Tailscale. To start a run by hand there: `systemctl --user start nhl-pipeline.service`. To read its output: `journalctl --user -u nhl-pipeline.service`. The run log is `~/nhl-data/<season>/logs/<date>.md`.
 - **Rebuild a season from raw files:** on mininet, in `~/nhl` with the settings from `~/.config/nhl/pipeline.env` exported: `uv run python pipeline/orchestrator/sync_season.py <season>`.
 - **Mirror:** `./pipeline/mirror-data.sh` on the laptop, before a deploy or before reading current data.
-- **Publish data by hand:** on mininet, with the settings exported: `uv run --no-sync python pipeline/publish_data.py`. The daily run does this itself after each successful run; the live site picks up a new set within about 10 minutes of a request. `--plays` publishes the play files instead; `docs/commands.md` has the form.
+- **Publish data by hand:** on mininet, with the settings exported: `uv run --no-sync python pipeline/publish_data.py`. The daily run does this itself after each successful run, then publishes the play files with `--plays`; the live site picks up a new set within about 10 minutes of a request. `docs/commands.md` has the play forms.
 - **Deploy:** `./pipeline/mirror-data.sh`, then `./browser/sync-runtime-data.sh`, then `fly deploy`. A deploy ships code and the baked fallback copy of the data; new data reaches the site without one. Claude deploys only after oiler approves that deploy. Deploy locally only, never from CI.
 - `docs/commands.md` lists the rest.
 
@@ -57,7 +57,7 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 - `pandas`: data processing.
 - `requests` and `BeautifulSoup`: HTML scraping when the API returns nothing.
 - Plotly Dash: the browser app. SQLite: its databases.
-- `fastparquet`: writes the public play files as Parquet; it runs on mininet's CPU, where DuckDB, pyarrow, and Polars don't (D174). In CI's install line and on the laptop; joins `pyproject.toml` when the play publish joins the daily run.
+- `fastparquet`: writes the public play files as Parquet; it runs on mininet's CPU, where DuckDB, pyarrow, and Polars don't (D174). Pinned in `pyproject.toml`, and in CI's install line, which doesn't read it.
 - `boto3`: the S3 client for Fly's object storage (Tigris), in the publish step and the app.
 - Outputs are JSON for programs and CSV for analysis.
 

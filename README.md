@@ -79,6 +79,12 @@ Since v3.5.0, mininet publishes the site's data files to a private Tigris bucket
 - **Fallback:** the image still carries a checked, baked copy, so the app starts and serves data when the bucket can't be reached.
 - **Roll back:** remove the bucket secrets from the app and it reads the baked copy; remove `ExecStartPost` from the service and mininet stops publishing.
 
+Since v3.6.0, mininet then publishes the public play files: one set of Parquet files per season (plays, second-by-second timelines, and game rosters) to `nhl-play-data`, a public bucket owned by the Fly organization, at `https://nhl-play-data.t3.tigrisblob.io`. It rebuilds the current season each morning and carries the others from the published set. The `/plays` page reads them in the visitor's browser. The bucket's own `README.md` describes the files.
+
+- **Key:** mininet writes with the same read-write key, which has `ReadWrite` on both buckets. The app needs no key for this bucket.
+- **CORS:** set in the Tigris dashboard: `GET` and `HEAD` from `https://app.nhldata.org` and `http://localhost:8050`.
+- **Roll back:** remove the second `ExecStartPost` line, and mininet stops publishing play files; the page keeps reading the last set.
+
 ### Deploy code
 
 ```bash

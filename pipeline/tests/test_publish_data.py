@@ -123,7 +123,12 @@ def test_service_publishes_after_a_successful_run():
 
     unit = (repo_root() / "pipeline/orchestrator/systemd/nhl-pipeline.service").read_text()
     lines = [l for l in unit.splitlines() if l.startswith("ExecStartPost=")]
-    assert lines == ["ExecStartPost=%h/.local/bin/uv run --no-sync python pipeline/publish_data.py"]
+    # The site's data first, then the play files (v3.6.0): systemd runs them in
+    # order and stops at the first failure.
+    assert lines == [
+        "ExecStartPost=%h/.local/bin/uv run --no-sync python pipeline/publish_data.py",
+        "ExecStartPost=%h/.local/bin/uv run --no-sync python pipeline/publish_data.py --plays",
+    ]
 
 
 def test_boto3_is_a_pipeline_dependency():
@@ -132,3 +137,12 @@ def test_boto3_is_a_pipeline_dependency():
 
     deps = tomllib.loads((repo_root() / "pyproject.toml").read_text())["project"]["dependencies"]
     assert any(d.startswith("boto3") for d in deps)
+
+
+def test_fastparquet_is_a_pipeline_dependency_pinned_for_mininet():
+    """D174: the play publish needs it, and it's the writer that runs on mininet's CPU."""
+    import tomllib
+    from pipeline.paths import repo_root
+
+    deps = tomllib.loads((repo_root() / "pyproject.toml").read_text())["project"]["dependencies"]
+    assert "fastparquet==2026.11.0" in deps

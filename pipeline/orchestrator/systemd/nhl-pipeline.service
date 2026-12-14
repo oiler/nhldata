@@ -41,6 +41,10 @@ ExecStart=%h/.local/bin/uv run --no-sync python pipeline/orchestrator/runner.py
 # published set) marks the service failed, which pipeline/mirror-data.sh reports.
 # Needs BUCKET_NAME and the write key in pipeline.env.
 ExecStartPost=%h/.local/bin/uv run --no-sync python pipeline/publish_data.py
+# Then publish the public play files (v3.6.0): rebuild the default season,
+# copy the other seasons from the published set. Runs only when the site's
+# publish succeeds. Needs PLAY_BUCKET_NAME in pipeline.env.
+ExecStartPost=%h/.local/bin/uv run --no-sync python pipeline/publish_data.py --plays
 
 # A hung run ends instead of blocking the next day's.
 TimeoutStartSec=3h
