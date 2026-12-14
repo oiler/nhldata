@@ -1,0 +1,178 @@
+# v3.6.0: The play files and their viewer
+
+**Created:** 2026-12-14 10:16
+
+Part 2 of the `ROADMAP.md` milestone "Keep the live site current, and publish the play data." After each daily run, mininet publishes each season's play-by-play, second-by-second timelines, and game rosters as Parquet files to a public Tigris bucket, and a new page in the app, `/plays`, reads them in the visitor's browser.
+
+Rulings: D109 (play data as one Parquet file per season in a public bucket, read in the browser), D129 (mininet uploads), D130 (a public bucket for the play files), D128 (code deploys stay manual), D76 (mininet is the only writer of season data), and D138 (a new package joins `uv.lock` in the commit that wires it into the service). Proposed, waiting for oiler in the Decision Queue: D167 to D173.
+
+**Status:** design, waiting for oiler's sign-off. No code until then. The design below assumes the recommendation of each open decision; an answer that differs changes the section it names.
+
+## What the release changes
+
+Filled in as the work lands.
+
+## Design
+
+### Open decisions
+
+| Decision | Recommendation | Sections it shapes |
+|---|---|---|
+| D167, timelines | Ship them, as their own file | "The files" |
+| D168, columns and names | NHL fields in snake_case, team abbreviations joined, names in a per-game roster file | "The files" |
+| D169, viewer home | A Dash page that reads the bucket in the browser | "The viewer" |
+| D170, the bucket | Org-owned `nhl-play-data`, CORS to the app's origin, the existing write key | "Storage", "oiler's steps" |
+| D171, raw play log | Not republished; derived tables only, with a source line | "The files", "The viewer" |
+| D172, Parquet writer | The `duckdb` Python package, pinned, added at the wiring commit | "Build", "Order of work" |
+| D173, browser reader | hyparquet, pinned and served from `browser/assets/` | "The viewer" |
+
+### What exists today
+
+- **Flattened plays.** `data/<season>/generated/flatplays/<game>.csv`, one per game, about 47 columns of the NHL's `plays` array. 2023 to 2026 have them. 2021 and 2022 have none: those seasons were backfilled without the flattening step.
+- **Timelines.** `data/<season>/generated/timelines/csv/<game>.csv`, one row per second of play: period, second, situation code, strength, each goalie, and each side's skaters as a `|`-joined list of IDs. Every season from 2021 to 2026 has them; 2021 has 1,307, because of the source-defective games in `docs/data-limitations.md`.
+- **Rosters.** Only in the raw play log, `data/<season>/plays/<game>.json`, as `rosterSpots`: team, player ID, name, sweater number, and position. No generated file holds them.
+- **Team abbreviations.** `data/<season>/generated/flatboxscores/boxscores.csv`, by game and team ID.
+- **The publish.** `pipeline/publish_data.py` stages the site's set with `browser/sync-runtime-data.sh`, refuses a set with fewer games, uploads to `sets/<set id>/`, writes `manifest.json` last, and keeps three sets. Storage sits behind `browser/data_store.py`. The service runs it as `ExecStartPost`.
+- **The app's CSP.** `browser/security.py` sets `connect-src 'self'`, so the browser can't fetch from the bucket until the bucket's origin is added.
+
+### Measured before the design (2026-12-13 and 2026-12-14)
+
+On the laptop's mirror, 435 games of 2026-27, zstd Parquet written by DuckDB:
+
+- Plays: 138,935 rows. Every flattened column, 2.1 MB; the columns below, 1.3 MB.
+- Timelines: 1,593,600 rows, 2.4 MB.
+- A full 1,312-game season is about three times that: about 4 MB of plays and 7 MB of timelines. Rosters add well under 100 KB.
+- Joining timelines to plays on game, period, and second matched 304 of 307 events in game 2026020427.
+- DuckDB's CSV reader parses `timeInPeriod` ("MM:SS") as a time of day. Read it as text.
+
+### The files
+
+Three files per season, each sorted by `game_id` and then by time, written with row groups of about 20 games, so a reader can fetch one game's rows with a few range requests.
+
+- **`plays.parquet`**: one row per event.
+  - Keys: `game_id`, `event_id`, `sort_order`, `period`, `period_type`, `seconds_into_period` (from `timeInPeriod`), `time_in_period` (the original text).
+  - The event: `event_type` (`typeDescKey`), `situation_code`, `team_id`, `team_abbrev` (joined from the box score), `x`, `y`, `zone`, `shot_type`, `reason`, `secondary_reason`, `penalty_type` (`descKey`), `penalty_minutes`, `away_score`, `home_score`, `away_sog`, `home_sog`, `home_defending_side`.
+  - The players, one column per NHL field: `shooting_player_id`, `scoring_player_id`, `assist1_player_id`, `assist2_player_id`, `goalie_in_net_id`, `hitting_player_id`, `hittee_player_id`, `blocking_player_id`, `winning_player_id`, `losing_player_id`, `committed_by_player_id`, `drawn_by_player_id`, `served_by_player_id`, `player_id`.
+  - Left out: the highlight-clip and replay URLs, the French fields, the running goal and assist totals, and the fields that repeat another (`typeCode`, `maxRegulationPeriods`).
+- **`timelines.parquet`**: one row per second. `game_id`, `period`, `seconds_into_period`, `seconds_elapsed_game`, `situation_code`, `strength`, `away_goalie_id`, `home_goalie_id`, `away_skater_ids` and `home_skater_ids` as integer lists, and both skater counts.
+- **`rosters.parquet`**: one row per player per game, from `rosterSpots`. `game_id`, `team_id`, `team_abbrev`, `player_id`, `first_name`, `last_name`, `sweater_number`, `position`.
+- **What's not published:** the NHL's raw JSON, in any form (D171).
+- **A README in the bucket**, `README.md`, says what each file and column is, names the NHL as the source, says the site isn't affiliated with the NHL, and links to `GLOSSARY.md` for the situation codes.
+- **Seasons:** 2023 to 2026, which have flattened plays. 2021 and 2022 need the flattening step run first, on mininet; that goes to `BACKLOG.md` rather than into this release.
+
+### Build
+
+A new script, `pipeline/play_files.py`, writes one season's three files into a folder.
+
+- It reads the CSVs and the roster JSON with the `duckdb` Python package (D172), using explicit column types, so `timeInPeriod` stays text and an ID column that's empty in one game doesn't change type.
+- It checks before it writes: every game in the season's `league.db` has plays and a timeline, every timeline game has a roster, and no `game_id` or (`game_id`, `event_id`) pair repeats. A game the source can't supply, such as the 2021 defect games, is listed in the script, not skipped silently.
+- It is a pure function of the season folder, so the tests build a folder of synthetic CSVs and JSON.
+
+### Storage
+
+- One public bucket for the play files, owned by the organization: `nhl-play-data` (D170). Its public URL is `https://nhl-play-data.fly.storage.tigris.dev/`; confirm it when the bucket exists.
+- **CORS:** `GET` and `HEAD` from `https://app.nhldata.org` and `http://localhost:8050`; the `Range` request header allowed; `Content-Length`, `Content-Range`, `Accept-Ranges`, and `ETag` exposed. A direct download by URL, by DuckDB, or by a script isn't affected by CORS.
+- **Layout**, the same pattern as the site's bucket:
+  - `sets/<set id>/<season>/{plays,timelines,rosters}.parquet`
+  - `manifest.json`: the current set id, and for each file its path, size, SHA-256, row count, and game count. Written last.
+  - `README.md`, at the top.
+- **Why set folders matter more here:** a browser reading byte ranges from a file that's replaced partway through would mix two versions. Files in a set are never overwritten, and the viewer reads the manifest once per visit, then only that set's files.
+- **Caching:** set files are uploaded with `Cache-Control: public, max-age=31536000, immutable`, and `manifest.json` with `max-age=300`.
+- The publish keeps the newest three sets, so a visitor who loaded an older manifest can still read its files.
+- **The write key:** the existing `nhl-mini-write` gains `ReadWrite` on `nhl-play-data`. `pipeline.env` gains `PLAY_BUCKET_NAME`. The app needs no key: it reads public URLs.
+
+### Publish, on mininet
+
+A second step in `pipeline/publish_data.py`, `publish_plays`, after the site's publish succeeds.
+
+1. **Build.** Only the current season is rebuilt each day. Past seasons are carried into the new set by a server-side copy of the previous set's files, so a normal morning uploads one season's three files, about 11 MB at the end of a season.
+2. **Refuse to go backward.** If any season has fewer games than the published manifest says, stop with nothing uploaded.
+3. **Upload, check, write the manifest, prune**, as the site's publish does.
+4. The site's publish and the play publish are independent steps. A failed play publish doesn't undo the site's, and it marks the service failed, which `pipeline/mirror-data.sh` already reports.
+
+The past seasons are built once by hand (`publish_data.py --plays --seasons 2023 2024 2025`), at step 4 of "Order of work."
+
+`browser/data_store.py` gains a `copy` method and a way to set `Cache-Control` on upload. `store_from_env` takes the variable name, so the same class serves both buckets.
+
+### The viewer
+
+A new page in the app, `/plays` (D169).
+
+- **What it shows.** Pick a season and a game. The page lists every event in order: period, clock, strength, event type, team, the players involved by name and sweater number, the score, and the five skaters and the goalie each side had on the ice at that second. A strength filter (all, 5v5 `1551` only, power play) and an event-type filter narrow the list.
+- **How it reads.** A small script in `browser/assets/plays.js`, with hyparquet (D173) pinned and served from `browser/assets/vendor/`. It reads `manifest.json`, then fetches the selected game's rows from the three files with range requests, joins them in the browser, and renders the table. The Dash side renders only the page shell and the game picker; the game list comes from `league.db`, which the app already has.
+- **The join.** Each event is matched to the timeline row at the same game, period, and second. An event at a second where players change takes the timeline row for that second, which already follows the project's rule that the departing player has priority.
+- **When the bucket can't be reached**, or a file fails to parse, the page says so in place of the table, and the rest of the site is unaffected.
+- **The CSP.** `connect-src` gains the bucket's origin. Nothing else is loaded from off the site.
+- **Styling** follows `DESIGN.md`. On a phone, the table scrolls inside its own box, as the other wide tables do (`feedback_phone_testing_webkit`). oiler checks it on the phone after the deploy.
+- **A source line** under the table names the NHL as the source, says the site isn't affiliated with it, and links to the bucket's `README.md` for anyone who wants the files.
+- **Firefox.** hyparquet uses plain `fetch` with a `Range` header, which avoids D109's DuckDB-Wasm concern. The human test checks Firefox and Safari on purpose.
+
+### What keeps a bad file from being served
+
+- The build checks game coverage and duplicate keys before writing.
+- The publish refuses a season with fewer games than the published one.
+- The manifest is written last, and set files are never overwritten.
+- The viewer reads only paths the manifest names, under `sets/`, and checks each file's size against it.
+- The viewer renders names and text with `textContent`, never as HTML, since the files are public and could in principle be replaced by anyone holding the write key.
+
+### What this release doesn't do
+
+- No play table on the game page: that's part 3, which reuses `plays.js`.
+- No 2021 or 2022 play files, until those seasons are flattened.
+- No NHL raw JSON in the bucket (D171).
+- No change to the site's own data or its refresh.
+
+### Order of work
+
+Each step is one commit on `master` with the full test suite passing. mininet pulls `master` before every 05:00 run, so no commit changes what the daily run does until step 6.
+
+1. `pipeline/play_files.py` and its tests. `duckdb` is used through `uv run --with` in tests and by hand until step 6 (D172, D138). Not wired into anything.
+2. `publish_plays` in `pipeline/publish_data.py`, behind a `--plays` flag, and the `data_store.py` additions, with tests. The daily run's command line doesn't pass `--plays`, so the service is unchanged.
+3. oiler creates the bucket and extends the key, as "oiler's steps" lists. Claude sets the CORS rule and uploads the bucket's `README.md`, with commands oiler runs on mininet.
+4. Publish every season once by hand from mininet.
+5. The `/plays` page, `plays.js`, the vendored reader, and the CSP change, with tests for the page's Python side. oiler approves a deploy.
+6. Add `duckdb` to `pyproject.toml` and `uv.lock`, and add `--plays` to a second `ExecStartPost` line. oiler runs `systemctl --user daemon-reload` on mininet. The next morning, confirm the viewer shows the previous night's games.
+
+To roll back: remove the second `ExecStartPost` line, and mininet stops publishing play files. The viewer keeps reading the last set.
+
+### Tests
+
+- The build, from a synthetic season folder: the columns and types, `seconds_into_period` from "MM:SS", skater lists as integer lists, team abbreviations joined, a game missing its timeline fails the check, a repeated event fails it, and rows come out sorted by game.
+- The publish: past seasons are copied, not re-uploaded; a season with fewer games is refused; the manifest is written last; three sets are kept.
+- The page's Python side: the game picker lists a season's games from `league.db`.
+- `plays.js` has no automated test; the project tests computations, not callbacks. The join rule it applies is the same as the build's coverage check, and the human test checks it against a known game.
+
+### oiler's steps
+
+These need the Fly account. Check the flags first with `fly storage create --help`.
+
+1. Create the public bucket, owned by the organization: `fly storage create --org <org> --name nhl-play-data --public`. It prints credentials; they aren't needed, since mininet uses its existing key.
+2. In the Tigris console (`fly storage dashboard`), edit the key `nhl-mini-write` and add `ReadWrite` on `nhl-play-data`.
+3. On mininet, add `PLAY_BUCKET_NAME=nhl-play-data` to `~/.config/nhl/pipeline.env`.
+4. On mininet, set the CORS rule. The build's step 3 gives the exact command and JSON.
+
+## Human test
+
+Claude runs steps 1 to 4. oiler runs steps 5 to 7.
+
+1. From mininet, publish every season by hand. The bucket holds `manifest.json`, `README.md`, and one set with three files per season; each file's row count in the manifest matches a DuckDB count on the laptop.
+2. From the laptop, with DuckDB and no key, query `plays.parquet` for 2026 by its public URL. It answers.
+3. Run the app locally, open `/plays`, and pick game 2026020427. The event count matches the flattened CSV, a goal shows its scorer, assists, and the ten skaters on the ice, and the network panel shows range requests, not whole-file downloads.
+4. Break it on purpose, locally: point the page at a bucket that doesn't exist. The page says the plays can't be loaded, and the rest of the site works.
+5. oiler approves the deploy, then opens `/plays` on the live site in Firefox, Safari on the Mac, and on the phone. Each shows the same game the same way.
+6. oiler checks one goal against the NHL's game center: scorer, assists, and strength match.
+7. The morning after step 6 of "Order of work," with no deploy, the viewer lists the previous night's games.
+
+Record each result under "Results."
+
+## Results
+
+None yet.
+
+## Close-out
+
+- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
+- [ ] The version added to `CHANGELOG.md`
+- [ ] The milestone's row and log entry added to `docs/history.md`
+- [ ] Part 2 marked done in the `ROADMAP.md` milestone, which stays open for part 3
+- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
