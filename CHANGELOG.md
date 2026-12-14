@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-14
+### Added
+- The live site updates itself. After each successful daily run, mininet checks
+  the site's data files the way a deploy does and publishes them to a private
+  bucket in Fly's object storage. The app sees the newer set within about ten
+  minutes of a visit, verifies every file's checksum, and switches to it, so
+  "Games through" moves each morning with no deploy.
+- The publish refuses a set that fails a check or holds fewer games than the
+  one already published. The app rejects a manifest that names an unknown file
+  or a file that doesn't match its checksum, and keeps serving what it has.
+- The image still carries a checked copy of the data, so the app starts and
+  serves data when storage can't be reached.
+
+### Fixed
+- The daily run gives the `league.db` build 30 minutes instead of 5. From
+  2026-12-11 the build outgrew the 5-minute limit and was stopped partway,
+  leaving a database without its last two tables; the live site wasn't
+  affected.
+
 ## [3.3.0] - 2026-11-30
 Released after 3.4.0 to 3.4.4, which were built in parallel and shipped first.
 

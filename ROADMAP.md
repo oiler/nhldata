@@ -11,7 +11,7 @@ The project is past its first release: `docs/history.md` lists the releases thro
 
 ### Keep the live site current, and publish the play data
 
-mininet publishes data to Fly's object storage (Tigris) after each daily run, and the live site and a play-by-play viewer read it from there. Today the site's data is baked into the Docker image, so `app.nhldata.org` changes only when oiler deploys from the laptop.
+mininet publishes data to Fly's object storage (Tigris) after each daily run, and the live site and a play-by-play viewer read it from there. Since v3.5.0 (2026-12-14) the site's own data does this, so `app.nhldata.org` updates each morning without a deploy; the play files and their viewer are next.
 
 - **Decided:**
   - D109 (2026-11-28): play data goes to Tigris as one Parquet file per season, read in the visitor's browser by a separate viewer and by the game page. D108, which would have shipped play CSVs in the image, is withdrawn.
@@ -20,7 +20,7 @@ mininet publishes data to Fly's object storage (Tigris) after each daily run, an
   - D130 (2026-12-01): two buckets. A public one for the play files, and a private one for the site's databases, read by the app with its own key.
   - oiler moved this ahead of the correction re-check on 2026-11-30.
 - **Parts, each released on its own:**
-  1. The site's data files: a publish step on mininet, and the app's download and swap. After this the site updates itself each morning. Designed as v3.5.0 in `docs/versions/3.5.0/README.md`.
+  1. Done: v3.5.0, shipped 2026-12-14. The site's data files: a publish step on mininet, and the app's download and swap. `docs/versions/3.5.0/README.md`.
   2. The per-season play files, published the same way, and the separate viewer.
   3. The play table on the game page.
 - **Constraints carried over:**

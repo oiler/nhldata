@@ -6,7 +6,7 @@ Part 1 of the `ROADMAP.md` milestone "Keep the live site current, and publish th
 
 Rulings: Decision Queue D128 (publish to object storage; the app pulls; code deploys stay manual), D129 (one milestone with the play data, mininet uploads), D130 (the site's data in a private bucket), D79 (code deploys stay on the laptop), and D76 (mininet is the only writer of season data).
 
-**Status:** design accepted by oiler on 2026-12-01. No code has changed. A fresh session builds from this record. Parts 2 and 3, the play files with their viewer and the game page's play table, are later releases and aren't designed here.
+**Status:** shipped 2026-12-14. Built 2026-12-01 to 12-13 from the design oiler accepted on 2026-12-01; every human test passed. Parts 2 and 3, the play files with their viewer and the game page's play table, are later releases and aren't designed here.
 
 ## What the release changes
 
@@ -172,10 +172,12 @@ Record each result under "Results."
 
 - **2 and 5. The live app downloads a published set (passed, 2026-12-13).** Run on the live app instead of locally, because the read key exists only as a Fly secret. oiler published set `20261213T143452Z` from mininet. At 14:43:15 UTC, ten minutes after the workers' start-up check, worker 605 logged `downloaded 1 files, copied 6 unchanged` and switched; worker 604 found the folder on disk three seconds later, verified it, and switched without downloading. The live data date polled every 30 seconds went from "Games through Nov 30, 2026" to "Dec 12, 2026" at 14:43:48 and stayed there.
 
+- **6. The next morning, with no deploy (passed, 2026-12-14).** The 05:00 run finished at 05:40 with `Result=success`; `ExecStartPost` published set `20261214T104036Z` with 530 games for 2026. `build_league_db.py` finished inside the new 1800-second limit; `fetch_players` timed out as it does every day. At 14:12 UTC the live season bar read "Games through Dec 13, 2026", and the latest Fly release was still v43.
+
 ## Close-out
 
-- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
-- [ ] The version added to `CHANGELOG.md`
-- [ ] The milestone's row and log entry added to `docs/history.md`
-- [ ] Part 1 marked done in the `ROADMAP.md` milestone, which stays open for parts 2 and 3
-- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
+- [x] Every file in this folder listed under "This folder" (the folder holds only this README), and the human test recorded under "Results"
+- [x] The version added to `CHANGELOG.md`
+- [x] The milestone's row and log entry added to `docs/history.md`
+- [x] Part 1 marked done in the `ROADMAP.md` milestone, which stays open for parts 2 and 3
+- [x] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
