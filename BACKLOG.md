@@ -17,6 +17,19 @@ oiler asked on 2026-12-13. Today each game assigns each forward one line number 
   - What each row shows beyond time together: shots, goals for and against, or expected goals while the unit was on the ice, now or later.
   - Later, a season view: a team's most-used combinations across games.
 
+### Shot attempts for and against each line and pairing in a game (goes with the item above)
+
+oiler asked on 2026-12-13. For each unit the item above lists in a game, show its 5v5 shot attempts for and against while all its members were on the ice together, summed for the game, next to its time together, and the same two numbers per 60 minutes of that time.
+
+- **Example:** in an EDM game, the row for McDavid / Draisaitl / Podkolzin (this season's most-used EDM trio) shows their 5v5 time together, attempts for (CF) and against (CA), and CF/60 and CA/60. The same for Ekholm / Bouchard, the top pair.
+- **What counts as an attempt:** goals, shots on goal, missed shots, and blocked shots, at `1551` only. That's `_CORSI_TYPES` in `build_league_db.py`.
+- **Reuse:** `corsi_for_game()` in `pipeline/build_dbs/build_league_db.py` already credits each player's on-ice CF and CA by finding the shooter in the timeline's home or away skaters at the event's second. A unit's count is the attempts at seconds when every member of the unit is on the ice, using the same timeline lookup, so unit and player numbers agree.
+- **Per 60:** `CF × 3600 / seconds together`. With a 20-second minimum on the unit (item above), a unit's time can be under a minute, so per-60 numbers on small samples swing widely. The design should decide whether to show per 60 only above some time together, or show it with the time beside it.
+- **Questions for the design:**
+  - An attempt in the same second as a line change: the timeline already gives the departing player that second, so the attempt goes to whoever the timeline has on the ice. Accept that, as the player numbers do.
+  - Also show CF% (`CF / (CF + CA)`)? It's the usual single number for a unit.
+  - `GLOSSARY.md` and `browser/glossary.py` have no CF, CA, or CF/60 entry yet; add them with the feature.
+
 ### Add SECURITY.md (soon)
 
 The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long ago, and v3.5.0 added bucket credentials on two machines. oiler asked on 2026-12-13 for it soon.
