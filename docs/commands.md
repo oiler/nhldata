@@ -103,6 +103,12 @@ uv run --no-sync python pipeline/publish_data.py
 ```
 It refuses, and uploads nothing, when a deploy check fails or the 2026 `league.db` holds fewer games than the published set.
 
+### Build one season's play files
+Writes `plays.parquet`, `timelines.parquet`, and `rosters.parquet` for the public play bucket (v3.6.0) into a folder. It refuses, and writes nothing, when a scored game lacks flattened plays, a timeline, or a play log, or when an event repeats. Point the output outside `data/`. Until `duckdb` joins `pyproject.toml` (D172), run it with `--with`:
+```bash
+uv run --no-sync --with duckdb==2.0.1 python pipeline/play_files.py 2026 /tmp/play-files/2026
+```
+
 ### See what the bucket holds
 On mininet, with the settings exported as above:
 ```bash

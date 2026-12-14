@@ -12,6 +12,14 @@ Rulings: D109 (play data as one Parquet file per season in a public bucket, read
 
 Filled in as the work lands.
 
+- **Step 1, the build.** `pipeline/play_files.py` and `pipeline/tests/test_play_files.py`; not wired into anything. `duckdb==2.0.1` is installed on the laptop and in CI's install line (`.github/workflows/tests.yml`), and not in `pyproject.toml` until step 6 (D172). Changes from the design, found while building:
+  - The flattened plays carry `details.typeCode`, the penalty's severity (`MIN`, `MAJ`), which is a different field from the top-level `typeCode`. It ships as `penalty_severity`.
+  - Team abbreviations come from the play log's `awayTeam` and `homeTeam`, the same file as the rosters, not from the box score. One input fewer, same values.
+  - 2023 to 2026 cover every scored game, so the script holds no list of known missing games.
+  - Every ID and number column is cast strictly: a value that doesn't parse refuses the build, instead of becoming empty.
+  - Full-season sizes, from 2023's 1,312 games: plays 7.5 MB, timelines 12.7 MB, rosters 0.15 MB; 2023 builds in 7 seconds. The design estimated 11 MB for plays and timelines together. The skater lists are most of the difference: as `|`-joined text, timelines would be 7.5 MB. They stay lists, as D167 says; showing one game costs about 0.6 MB, and three sets of four seasons stay under 250 MB.
+  - The plays file's metadata footer is 217 KB, because of its 51 row groups and 38 columns, and the timelines' is 84 KB. The viewer reads both once per visit. Step 5 measures what a game costs to load, and fewer row groups is the lever if it's too much.
+
 ## Design
 
 ### Decisions
@@ -33,7 +41,7 @@ All accepted 2026-12-14.
 - **Flattened plays.** `data/<season>/generated/flatplays/<game>.csv`, one per game, about 47 columns of the NHL's `plays` array. 2023 to 2026 have them. 2021 and 2022 have none: those seasons were backfilled without the flattening step.
 - **Timelines.** `data/<season>/generated/timelines/csv/<game>.csv`, one row per second of play: period, second, situation code, strength, each goalie, and each side's skaters as a `|`-joined list of IDs. Every season from 2021 to 2026 has them; 2021 has 1,307, because of the source-defective games in `docs/data-limitations.md`.
 - **Rosters.** Only in the raw play log, `data/<season>/plays/<game>.json`, as `rosterSpots`: team, player ID, name, sweater number, and position. No generated file holds them.
-- **Team abbreviations.** `data/<season>/generated/flatboxscores/boxscores.csv`, by game and team ID.
+- **Team abbreviations.** In the play log's `awayTeam` and `homeTeam`, and in `data/<season>/generated/flatboxscores/boxscores.csv`.
 - **The publish.** `pipeline/publish_data.py` stages the site's set with `browser/sync-runtime-data.sh`, refuses a set with fewer games, uploads to `sets/<set id>/`, writes `manifest.json` last, and keeps three sets. Storage sits behind `browser/data_store.py`. The service runs it as `ExecStartPost`.
 - **The app's CSP.** `browser/security.py` sets `connect-src 'self'`, so the browser can't fetch from the bucket until the bucket's origin is added.
 
@@ -53,7 +61,7 @@ Three files per season, each sorted by `game_id` and then by time, written with 
 
 - **`plays.parquet`**: one row per event.
   - Keys: `game_id`, `event_id`, `sort_order`, `period`, `period_type`, `seconds_into_period` (from `timeInPeriod`), `time_in_period` (the original text).
-  - The event: `event_type` (`typeDescKey`), `situation_code`, `team_id`, `team_abbrev` (joined from the box score), `x`, `y`, `zone`, `shot_type`, `reason`, `secondary_reason`, `penalty_type` (`descKey`), `penalty_minutes`, `away_score`, `home_score`, `away_sog`, `home_sog`, `home_defending_side`.
+  - The event: `event_type` (`typeDescKey`), `situation_code`, `team_id`, `team_abbrev` (joined from the play log), `x`, `y`, `zone`, `shot_type`, `reason`, `secondary_reason`, `penalty_type` (`descKey`), `penalty_severity` (`details.typeCode`), `penalty_minutes`, `away_score`, `home_score`, `away_sog`, `home_sog`, `home_defending_side`.
   - The players, one column per NHL field: `shooting_player_id`, `scoring_player_id`, `assist1_player_id`, `assist2_player_id`, `goalie_in_net_id`, `hitting_player_id`, `hittee_player_id`, `blocking_player_id`, `winning_player_id`, `losing_player_id`, `committed_by_player_id`, `drawn_by_player_id`, `served_by_player_id`, `player_id`.
   - Left out: the highlight-clip and replay URLs, the French fields, the running goal and assist totals, and the fields that repeat another (`typeCode`, `maxRegulationPeriods`).
 - **`timelines.parquet`**: one row per second. `game_id`, `period`, `seconds_into_period`, `seconds_elapsed_game`, `situation_code`, `strength`, `away_goalie_id`, `home_goalie_id`, `away_skater_ids` and `home_skater_ids` as integer lists, and both skater counts.
@@ -67,7 +75,7 @@ Three files per season, each sorted by `game_id` and then by time, written with 
 A new script, `pipeline/play_files.py`, writes one season's three files into a folder.
 
 - It reads the CSVs and the roster JSON with the `duckdb` Python package (D172), using explicit column types, so `timeInPeriod` stays text and an ID column that's empty in one game doesn't change type.
-- It checks before it writes: every game in the season's `league.db` has plays and a timeline, every timeline game has a roster, and no `game_id` or (`game_id`, `event_id`) pair repeats. A game the source can't supply, such as the 2021 defect games, is listed in the script, not skipped silently.
+- It checks before it writes: every scored game in the season's `league.db` has plays, a timeline, and a play log; the three inputs cover the same games; no (`game_id`, `event_id`) pair repeats; and every clock reads as "MM:SS". A refused build leaves the previous files in place. A season the source can't fully supply, such as 2021 and its defect games, would need a list of known missing games in the script; 2023 to 2026 need none.
 - It is a pure function of the season folder, so the tests build a folder of synthetic CSVs and JSON.
 
 ### Storage

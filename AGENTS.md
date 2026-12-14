@@ -30,6 +30,7 @@ NHL game data analytics: a data pipeline that turns public NHL API data into sec
   - `timelines/`, `competition/`, `players/`, `edge/`: steps that turn raw data into derived data.
   - `build_dbs/`: the `build_*_db.py` scripts that build the browser's databases.
   - `orchestrator/`: the daily pipeline runner. A systemd timer on mininet starts it at 05:00 Eastern; the units are in `orchestrator/systemd/`.
+  - `play_files.py`: writes one season's public play files, as Parquet: plays, second-by-second timelines, and game rosters (v3.6.0). Not in the daily run yet.
   - `publish_data.py`: uploads the site's data set to the private Tigris bucket after each successful daily run, as the service's `ExecStartPost`. It runs the deploy checks first and refuses a set with fewer games than the published one.
   - `mirror-data.sh`: run on the laptop. It pulls every season folder from mininet and pushes `data/generated/` back.
   - `paths.py`: the one place pipeline and research code find `data/`. `NHL_DATA_DIR` overrides it.
@@ -55,6 +56,7 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 - `pandas`: data processing.
 - `requests` and `BeautifulSoup`: HTML scraping when the API returns nothing.
 - Plotly Dash: the browser app. SQLite: its databases.
+- `duckdb`: writes the public play files as Parquet. In CI's install line and on the laptop; joins `pyproject.toml` when the play publish joins the daily run (D172).
 - `boto3`: the S3 client for Fly's object storage (Tigris), in the publish step and the app.
 - Outputs are JSON for programs and CSV for analysis.
 
