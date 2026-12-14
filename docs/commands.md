@@ -104,16 +104,16 @@ uv run --no-sync python pipeline/publish_data.py
 It refuses, and uploads nothing, when a deploy check fails or the 2026 `league.db` holds fewer games than the published set.
 
 ### Build one season's play files
-Writes `plays.parquet`, `timelines.parquet`, and `rosters.parquet` for the public play bucket (v3.6.0) into a folder. It refuses, and writes nothing, when a scored game lacks flattened plays, a timeline, or a play log, or when an event repeats. Point the output outside `data/`. Until `duckdb` joins `pyproject.toml` (D172), run it with `--with`:
+Writes `plays.parquet`, `timelines.parquet`, and `rosters.parquet` for the public play bucket (v3.6.0) into a folder. It refuses, and writes nothing, when a scored game lacks flattened plays, a timeline, or a play log, or when an event repeats or a number doesn't parse. A full season takes about 30 seconds on the laptop and about 3 minutes on mininet. Point the output outside `data/`. Until `fastparquet` joins `pyproject.toml` (D174), run it with `--with`:
 ```bash
-uv run --no-sync --with duckdb==2.0.1 python pipeline/play_files.py 2026 /tmp/play-files/2026
+uv run --no-sync --with fastparquet==2026.11.0 python pipeline/play_files.py 2026 /tmp/play-files/2026
 ```
 
 ### Publish the play files by hand
 Not in the daily run until v3.6.0's step 6. On mininet, in `~/nhl`, with `PLAY_BUCKET_NAME` in `pipeline.env` and the settings exported as above:
 ```bash
-uv run --no-sync --with duckdb==2.0.1 python pipeline/publish_data.py --plays
-uv run --no-sync --with duckdb==2.0.1 python pipeline/publish_data.py --plays --seasons 2023 2024 2025 2026
+uv run --no-sync --with fastparquet==2026.11.0 python pipeline/publish_data.py --plays
+uv run --no-sync --with fastparquet==2026.11.0 python pipeline/publish_data.py --plays --seasons 2023 2024 2025 2026
 ```
 The first rebuilds the default season and copies every other published season from the current set; the second rebuilds the seasons it names. It refuses, and uploads nothing, when a build fails or a season holds fewer games than the published set. It also uploads `pipeline/play_bucket_README.md` as the bucket's `README.md`.
 

@@ -121,7 +121,7 @@ def _prune(store, set_id: str, keep: int, log) -> None:
 
 
 def _build_plays(season_path, out_dir):
-    # Imported here: mininet has no duckdb until the play publish joins the
+    # Imported here: mininet has no fastparquet until the play publish joins the
     # daily run (D172), and the site's publish must still load.
     from pipeline import play_files
 

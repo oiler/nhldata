@@ -13,7 +13,7 @@ There's no stability promise: columns, paths, and seasons can change.
 For example, with DuckDB:
 
 ```sql
-SELECT * FROM read_parquet('https://<this bucket>/sets/<set_id>/2026/plays.parquet')
+SELECT * FROM read_parquet('https://nhl-play-data.t3.tigrisblob.io/sets/<set_id>/2026/plays.parquet')
 WHERE game_id = 2026020427;
 ```
 
@@ -42,7 +42,7 @@ One row per second of play.
 - `game_id`, `period`, `seconds_into_period`, `seconds_elapsed_game`.
 - `situation_code` and `strength` (such as `5v5`) for that second.
 - `away_goalie_id`, `home_goalie_id`: empty when a team's net is empty.
-- `away_skater_ids`, `home_skater_ids`: lists of the skaters on the ice; `away_skater_count`, `home_skater_count`.
+- `away_skater_ids`, `home_skater_ids`: the skaters on the ice, as player IDs joined by `|`, such as `8477493|8477495|8477933`; `away_skater_count`, `home_skater_count`. In DuckDB, `string_split(away_skater_ids, '|')` makes a list.
 
 When players change at a given second, the departing player counts for that second and the arriving player from the next.
 

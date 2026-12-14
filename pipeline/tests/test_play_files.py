@@ -2,7 +2,8 @@ import csv
 import json
 import sqlite3
 
-import duckdb
+import fastparquet
+import pandas as pd
 import pytest
 
 from pipeline import play_files
@@ -105,12 +106,12 @@ def _season(tmp_path, games=(2026020001, 2026020002), scored=None,
     return d
 
 
-def _rows(path, sql="SELECT * FROM t"):
-    con = duckdb.connect()
-    con.execute(f"CREATE VIEW t AS SELECT * FROM read_parquet('{path}')")
-    cur = con.execute(sql)
-    cols = [c[0] for c in cur.description]
-    return [dict(zip(cols, r)) for r in cur.fetchall()]
+def _rows(path, **where):
+    """The file's rows as dicts, with missing values as None, filtered by column values."""
+    df = fastparquet.ParquetFile(path).to_pandas()
+    rows = [{k: (None if v is pd.NA or v is None or v != v else v) for k, v in r.items()}
+            for r in df.to_dict("records")]
+    return [r for r in rows if all(r[k] == v for k, v in where.items())]
 
 
 def _build(tmp_path, **kw):
@@ -121,7 +122,7 @@ def _build(tmp_path, **kw):
 
 def test_plays_rename_fields_and_parse_the_clock(tmp_path):
     out, _ = _build(tmp_path)
-    goal = _rows(out / "plays.parquet", "SELECT * FROM t WHERE event_type = 'goal'")[0]
+    goal = _rows(out / "plays.parquet", event_type="goal")[0]
     assert goal["game_id"] == 2026020001
     assert goal["time_in_period"] == "12:34"
     assert goal["seconds_into_period"] == 754
@@ -135,7 +136,7 @@ def test_plays_rename_fields_and_parse_the_clock(tmp_path):
 
 def test_plays_join_the_event_team_abbreviation(tmp_path):
     out, _ = _build(tmp_path)
-    rows = _rows(out / "plays.parquet", "SELECT event_type, team_abbrev FROM t WHERE game_id = 2026020001")
+    rows = _rows(out / "plays.parquet", game_id=2026020001)
     assert {r["event_type"]: r["team_abbrev"] for r in rows} == {
         "period-start": None, "goal": "FLA", "shot-on-goal": "CAR"}
 
@@ -158,11 +159,11 @@ def test_plays_are_sorted_by_game_then_sort_order(tmp_path):
     assert keys == sorted(keys)
 
 
-def test_timelines_hold_skaters_as_integer_lists(tmp_path):
+def test_timelines_hold_skaters_as_text(tmp_path):
     out, _ = _build(tmp_path)
-    rows = _rows(out / "timelines.parquet", "SELECT * FROM t WHERE game_id = 2026020001")
-    assert rows[0]["away_skater_ids"] == [101, 102]
-    assert rows[0]["home_skater_ids"] == [202]
+    rows = _rows(out / "timelines.parquet", game_id=2026020001)
+    assert rows[0]["away_skater_ids"] == "101|102"
+    assert rows[0]["home_skater_ids"] == "202"
     assert rows[0]["home_goalie_id"] is None
     assert rows[1]["home_goalie_id"] == 201
     assert [r["seconds_into_period"] for r in rows] == [0, 1, 2]
@@ -170,7 +171,7 @@ def test_timelines_hold_skaters_as_integer_lists(tmp_path):
 
 def test_rosters_come_from_the_play_log(tmp_path):
     out, _ = _build(tmp_path)
-    rows = _rows(out / "rosters.parquet", "SELECT * FROM t WHERE game_id = 2026020001 ORDER BY player_id")
+    rows = sorted(_rows(out / "rosters.parquet", game_id=2026020001), key=lambda r: r["player_id"])
     assert rows[0] == {
         "game_id": 2026020001, "team_id": AWAY, "team_abbrev": "FLA", "player_id": 101,
         "first_name": "Sam", "last_name": "Reinhart", "sweater_number": 13, "position": "C"}
@@ -216,3 +217,40 @@ def test_a_refused_build_leaves_the_previous_files_alone(tmp_path):
         play_files.build(season, out)
     assert {p.name: p.read_bytes() for p in out.iterdir()} == before
     assert not [p for p in tmp_path.iterdir() if p.name.startswith(".play-files-")]
+
+
+def test_game_ids_are_32_bit_so_browsers_read_them_as_numbers(tmp_path):
+    out, _ = _build(tmp_path)
+    for name in ("plays.parquet", "timelines.parquet", "rosters.parquet"):
+        assert fastparquet.ParquetFile(out / name).dtypes["game_id"] == "int32"
+
+
+def test_each_row_group_holds_whole_games_with_game_id_stats(tmp_path, monkeypatch):
+    monkeypatch.setattr(play_files, "GAMES_PER_ROW_GROUP", 1)
+    out, _ = _build(tmp_path)
+    for name in ("plays.parquet", "timelines.parquet"):
+        pf = fastparquet.ParquetFile(out / name)
+        stats = pf.statistics
+        assert stats["min"]["game_id"] == [2026020001, 2026020002]
+        assert stats["max"]["game_id"] == [2026020001, 2026020002]
+
+
+def test_a_player_id_that_is_not_a_number_is_refused(tmp_path):
+    season = _season(tmp_path)
+    rows = _plays(2026020001)
+    rows[2]["details.shootingPlayerId"] = "8477x93"
+    _write_csv(season / "generated" / "flatplays" / "2026020001.csv", rows, PLAY_HEADER)
+    with pytest.raises(play_files.PlayFilesError, match="8477x93"):
+        play_files.build(season, tmp_path / "out")
+
+
+def test_a_field_present_in_only_some_games_is_empty_for_the_others(tmp_path):
+    season = _season(tmp_path)
+    rows = _plays(2026020002)
+    rows[1]["details.assist2PlayerId"] = 103
+    _write_csv(season / "generated" / "flatplays" / "2026020002.csv", rows,
+               PLAY_HEADER + ["details.assist2PlayerId"])
+    play_files.build(season, tmp_path / "out")
+    goals = _rows(tmp_path / "out" / "plays.parquet", event_type="goal")
+    assert {r["game_id"]: r["assist2_player_id"] for r in goals} == {
+        2026020001: None, 2026020002: 103}

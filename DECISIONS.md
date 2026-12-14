@@ -162,3 +162,9 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 
 - **Ruling:** The viewer reads Parquet with hyparquet, pinned and served from `browser/assets/`, not a CDN.
 - **Why:** The viewer filters one game and joins it to the roster, which needs no SQL engine. DuckDB-Wasm downloads several MB first and has the Firefox range-request concern D109 noted.
+
+### D174 (2026-12-14): fastparquet writes the play files, skaters as text
+
+- **Ruling:** mininet writes the play files with fastparquet 2026.11.0, 20 games at a time, pinned in `pyproject.toml` in the commit that wires the play publish into the service. Each side's skaters ship as `|`-joined text, such as `"8477493|8477495|8477933"`, the form the timeline CSVs use.
+- **Why:** mininet's Core 2 Duo lacks SSE4.2 and POPCNT (as in D80). duckdb 2.0.1 and pyarrow 26.0.1 crashed there with an illegal instruction, and every Polars runtime is built to need both features; fastparquet runs. It can't write list columns. A season's timelines measured 7.2 MB, 7.5 seconds on the laptop, and 254 MB of memory, and hyparquet (D173) reads them.
+- **Replaces:** D172, and D167's list of player IDs.

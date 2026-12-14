@@ -6,8 +6,14 @@ Writes three files into an output folder:
     timelines.parquet  one row per second, from generated/timelines/csv/<game>.csv
     rosters.parquet    one row per player per game, from the play log's rosterSpots
 
-Each is sorted by game, so a browser can read one game's rows with a few range
-requests. The NHL's raw JSON isn't published (D171): only these derived tables.
+Each is sorted by game, with 20 games to a row group and game_id statistics, so
+a browser can read one game's rows with a few range requests. The NHL's raw JSON
+isn't published (D171): only these derived tables.
+
+Written with fastparquet (D174), which runs on mininet's CPU where DuckDB,
+pyarrow, and Polars don't. It reads and writes 20 games at a time, so memory
+stays small. It can't write list columns, so each side's skaters are text,
+such as "8477493|8477495", as in the timeline CSVs.
 
 The build refuses, writing nothing, when a scored game in the season's league.db
 lacks any of the three inputs, when the inputs don't cover the same games, or
@@ -25,53 +31,53 @@ import sys
 import tempfile
 from pathlib import Path
 
-import duckdb
+import fastparquet
 import pandas as pd
 
 from pipeline.paths import season_dir
 
-# About 20 games a row group: the viewer fetches one game's rows, not the season.
-PLAYS_ROW_GROUP = 20 * 330
-TIMELINES_ROW_GROUP = 20 * 3700
+# The viewer fetches one row group to show a game, not the season.
+GAMES_PER_ROW_GROUP = 20
+COMPRESSION = "ZSTD"
 
-# Output column, source column in the flattened CSV, type.
+# Output column, source column in the flattened CSV, type: Int32 (nullable) or str.
 PLAY_COLUMNS = [
-    ("event_id", "eventId", "INTEGER"),
-    ("sort_order", "sortOrder", "INTEGER"),
-    ("period", "periodDescriptor.number", "INTEGER"),
-    ("period_type", "periodDescriptor.periodType", "VARCHAR"),
-    ("time_in_period", "timeInPeriod", "VARCHAR"),
-    ("situation_code", "situationCode", "VARCHAR"),
-    ("event_type", "typeDescKey", "VARCHAR"),
-    ("team_id", "details.eventOwnerTeamId", "INTEGER"),
-    ("x", "details.xCoord", "INTEGER"),
-    ("y", "details.yCoord", "INTEGER"),
-    ("zone", "details.zoneCode", "VARCHAR"),
-    ("shot_type", "details.shotType", "VARCHAR"),
-    ("reason", "details.reason", "VARCHAR"),
-    ("secondary_reason", "details.secondaryReason", "VARCHAR"),
-    ("penalty_type", "details.descKey", "VARCHAR"),
-    ("penalty_severity", "details.typeCode", "VARCHAR"),
-    ("penalty_minutes", "details.duration", "INTEGER"),
-    ("away_score", "details.awayScore", "INTEGER"),
-    ("home_score", "details.homeScore", "INTEGER"),
-    ("away_sog", "details.awaySOG", "INTEGER"),
-    ("home_sog", "details.homeSOG", "INTEGER"),
-    ("home_defending_side", "homeTeamDefendingSide", "VARCHAR"),
-    ("shooting_player_id", "details.shootingPlayerId", "INTEGER"),
-    ("scoring_player_id", "details.scoringPlayerId", "INTEGER"),
-    ("assist1_player_id", "details.assist1PlayerId", "INTEGER"),
-    ("assist2_player_id", "details.assist2PlayerId", "INTEGER"),
-    ("goalie_in_net_id", "details.goalieInNetId", "INTEGER"),
-    ("hitting_player_id", "details.hittingPlayerId", "INTEGER"),
-    ("hittee_player_id", "details.hitteePlayerId", "INTEGER"),
-    ("blocking_player_id", "details.blockingPlayerId", "INTEGER"),
-    ("winning_player_id", "details.winningPlayerId", "INTEGER"),
-    ("losing_player_id", "details.losingPlayerId", "INTEGER"),
-    ("committed_by_player_id", "details.committedByPlayerId", "INTEGER"),
-    ("drawn_by_player_id", "details.drawnByPlayerId", "INTEGER"),
-    ("served_by_player_id", "details.servedByPlayerId", "INTEGER"),
-    ("player_id", "details.playerId", "INTEGER"),
+    ("event_id", "eventId", "Int32"),
+    ("sort_order", "sortOrder", "Int32"),
+    ("period", "periodDescriptor.number", "Int32"),
+    ("period_type", "periodDescriptor.periodType", "str"),
+    ("time_in_period", "timeInPeriod", "str"),
+    ("situation_code", "situationCode", "str"),
+    ("event_type", "typeDescKey", "str"),
+    ("team_id", "details.eventOwnerTeamId", "Int32"),
+    ("x", "details.xCoord", "Int32"),
+    ("y", "details.yCoord", "Int32"),
+    ("zone", "details.zoneCode", "str"),
+    ("shot_type", "details.shotType", "str"),
+    ("reason", "details.reason", "str"),
+    ("secondary_reason", "details.secondaryReason", "str"),
+    ("penalty_type", "details.descKey", "str"),
+    ("penalty_severity", "details.typeCode", "str"),
+    ("penalty_minutes", "details.duration", "Int32"),
+    ("away_score", "details.awayScore", "Int32"),
+    ("home_score", "details.homeScore", "Int32"),
+    ("away_sog", "details.awaySOG", "Int32"),
+    ("home_sog", "details.homeSOG", "Int32"),
+    ("home_defending_side", "homeTeamDefendingSide", "str"),
+    ("shooting_player_id", "details.shootingPlayerId", "Int32"),
+    ("scoring_player_id", "details.scoringPlayerId", "Int32"),
+    ("assist1_player_id", "details.assist1PlayerId", "Int32"),
+    ("assist2_player_id", "details.assist2PlayerId", "Int32"),
+    ("goalie_in_net_id", "details.goalieInNetId", "Int32"),
+    ("hitting_player_id", "details.hittingPlayerId", "Int32"),
+    ("hittee_player_id", "details.hitteePlayerId", "Int32"),
+    ("blocking_player_id", "details.blockingPlayerId", "Int32"),
+    ("winning_player_id", "details.winningPlayerId", "Int32"),
+    ("losing_player_id", "details.losingPlayerId", "Int32"),
+    ("committed_by_player_id", "details.committedByPlayerId", "Int32"),
+    ("drawn_by_player_id", "details.drawnByPlayerId", "Int32"),
+    ("served_by_player_id", "details.servedByPlayerId", "Int32"),
+    ("player_id", "details.playerId", "Int32"),
 ]
 
 
@@ -114,8 +120,11 @@ def _rosters(play_logs: dict[int, Path]) -> tuple[pd.DataFrame, pd.DataFrame]:
             raise PlayFilesError(f"{path.name}: unreadable play log ({e!r})") from e
     roster = pd.DataFrame(players, columns=[
         "game_id", "team_id", "player_id", "first_name", "last_name", "sweater_number", "position"])
-    roster["sweater_number"] = roster["sweater_number"].astype("Int64")
-    return roster, pd.DataFrame(teams, columns=["game_id", "team_id", "team_abbrev"])
+    roster = roster.astype({"game_id": "int32", "team_id": "Int32", "player_id": "Int32",
+                            "sweater_number": "Int32", "first_name": object,
+                            "last_name": object, "position": object})
+    teams = pd.DataFrame(teams, columns=["game_id", "team_id", "team_abbrev"])
+    return roster, teams.astype({"game_id": "int32", "team_id": "Int32", "team_abbrev": object})
 
 
 def _check_coverage(scored, plays, timelines, rosters) -> None:
@@ -131,25 +140,75 @@ def _check_coverage(scored, plays, timelines, rosters) -> None:
             raise PlayFilesError(f"games with other inputs but no {name}: {missing[:10]}")
 
 
-def _sql_list(paths) -> str:
-    return "[" + ", ".join("'" + str(p).replace("'", "''") + "'" for p in paths) + "]"
+def _read_csvs(files: dict[int, Path]) -> pd.DataFrame:
+    frames = []
+    for game, path in files.items():
+        df = pd.read_csv(path, dtype=str, keep_default_na=False)
+        df.insert(0, "game_id", game)
+        frames.append(df)
+    # A field can be absent from some games' files; it's empty for those.
+    return pd.concat(frames, ignore_index=True).fillna("")
 
 
-def _plays_sql(con, files) -> str:
-    con.execute(f"""
-        CREATE TABLE raw_plays AS SELECT * FROM read_csv({_sql_list(files)},
-            all_varchar = true, union_by_name = true, filename = true, header = true)
-    """)
-    present = {r[0] for r in con.execute("DESCRIBE raw_plays").fetchall()}
-    cols = []
-    for out, src, typ in PLAY_COLUMNS:
-        value = f'CAST(NULLIF("{src}", \'\') AS {typ})' if src in present else f"NULL::{typ}"
-        cols.append(f"{value} AS {out}")
-    return f"""
-        SELECT CAST(regexp_extract(filename, '(\\d+)\\.csv$', 1) AS INTEGER) AS game_id,
-               {", ".join(cols)}
-        FROM raw_plays
-    """
+def _int32(col: pd.Series, what: str) -> pd.Series:
+    """Strict: an empty value is missing, anything else must be a whole number."""
+    text = col.astype(str).str.strip()
+    bad = text[(text != "") & ~text.str.fullmatch(r"-?\d+")]
+    if len(bad):
+        raise PlayFilesError(f"{what}: not a whole number: {sorted(set(bad))[:5]}")
+    return pd.to_numeric(text.replace("", None)).astype("Int32")
+
+
+def _text(col: pd.Series) -> pd.Series:
+    return col.astype(object).where(col.astype(str) != "", None)
+
+
+def _plays_chunk(files, teams: pd.DataFrame) -> pd.DataFrame:
+    raw = _read_csvs(files)
+    out = pd.DataFrame({"game_id": raw["game_id"].astype("int32")})
+    for name, src, typ in PLAY_COLUMNS:
+        col = raw[src] if src in raw else pd.Series([""] * len(raw))
+        out[name] = _int32(col, src) if typ == "Int32" else _text(col)
+    keys = out[["game_id", "event_id"]]
+    dupes = keys[keys.duplicated()].head(5).values.tolist()
+    if dupes:
+        raise PlayFilesError(f"events repeat: {dupes}")
+    clock = out["time_in_period"].fillna("")
+    bad = out.loc[~clock.str.fullmatch(r"\d{1,2}:\d{2}"), ["game_id", "event_id"]]
+    if len(bad):
+        raise PlayFilesError(f"events with an unreadable clock: {bad.head(5).values.tolist()}")
+    mm_ss = clock.str.split(":", expand=True).astype(int)
+    out.insert(5, "seconds_into_period", (mm_ss[0] * 60 + mm_ss[1]).astype("int32"))
+    out = out.merge(teams, on=["game_id", "team_id"], how="left")
+    cols = list(out.columns)
+    cols.insert(cols.index("team_id") + 1, cols.pop(cols.index("team_abbrev")))
+    return out[cols].sort_values(["game_id", "sort_order", "event_id"], ignore_index=True)
+
+
+def _timelines_chunk(files) -> pd.DataFrame:
+    raw = _read_csvs(files)
+    out = pd.DataFrame({
+        "game_id": raw["game_id"].astype("int32"),
+        "period": _int32(raw["period"], "period"),
+        "seconds_into_period": _int32(raw["secondsIntoPeriod"], "secondsIntoPeriod"),
+        "seconds_elapsed_game": _int32(raw["secondsElapsedGame"], "secondsElapsedGame"),
+        "situation_code": _text(raw["situationCode"]),
+        "strength": _text(raw["strength"]),
+        "away_goalie_id": _int32(raw["awayGoalie"], "awayGoalie"),
+        "home_goalie_id": _int32(raw["homeGoalie"], "homeGoalie"),
+        "away_skater_count": _int32(raw["awaySkaterCount"], "awaySkaterCount"),
+        "home_skater_count": _int32(raw["homeSkaterCount"], "homeSkaterCount"),
+        "away_skater_ids": _text(raw["awaySkaters"]),
+        "home_skater_ids": _text(raw["homeSkaters"]),
+    })
+    return out.sort_values(["game_id", "seconds_elapsed_game"], ignore_index=True)
+
+
+def _write(path: Path, df: pd.DataFrame, append: bool) -> None:
+    text = [c for c in df.columns if df[c].dtype == object]
+    fastparquet.write(str(path), df, compression=COMPRESSION, append=append,
+                      write_index=False, stats=["game_id"],
+                      object_encoding={c: "utf8" for c in text})
 
 
 def build(season: Path, out_dir: Path) -> dict:
@@ -168,87 +227,34 @@ def build(season: Path, out_dir: Path) -> dict:
         raise PlayFilesError(f"no games in {season}")
 
     roster, teams = _rosters(play_logs)
+
     # Beside out_dir, so the final rename stays on one file system.
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix=".play-files-", dir=out_dir.parent))
     try:
-        with duckdb.connect() as con:
-            con.register("roster_df", roster)
-            con.register("teams_df", teams)
-            summary = _write(con, plays, timelines, tmp)
+        summary = {name: {"rows": 0, "games": 0}
+                   for name in ("plays.parquet", "timelines.parquet", "rosters.parquet")}
+        games = sorted(plays)
+        for i in range(0, len(games), GAMES_PER_ROW_GROUP):
+            chunk = games[i:i + GAMES_PER_ROW_GROUP]
+            for name, df in (
+                ("plays.parquet", _plays_chunk({g: plays[g] for g in chunk}, teams)),
+                ("timelines.parquet", _timelines_chunk({g: timelines[g] for g in chunk})),
+            ):
+                _write(tmp / name, df, append=i > 0)
+                summary[name]["rows"] += len(df)
+                summary[name]["games"] += df["game_id"].nunique()
+        roster = roster.merge(teams, on=["game_id", "team_id"], how="left")
+        roster = roster[["game_id", "team_id", "team_abbrev", "player_id", "first_name",
+                         "last_name", "sweater_number", "position"]]
+        roster = roster.sort_values(["game_id", "team_id", "player_id"], ignore_index=True)
+        _write(tmp / "rosters.parquet", roster, append=False)
+        summary["rosters.parquet"] = {"rows": len(roster), "games": roster["game_id"].nunique()}
         out_dir.mkdir(parents=True, exist_ok=True)
         for name in summary:
             (tmp / name).replace(out_dir / name)
-    except duckdb.Error as e:
-        raise PlayFilesError(f"unreadable input: {e}") from e
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return summary
-
-
-def _write(con, plays, timelines, tmp: Path) -> dict:
-    con.execute(f"CREATE TABLE plays AS {_plays_sql(con, plays.values())}")
-    dupes = con.execute("""
-        SELECT game_id, event_id FROM plays GROUP BY ALL HAVING COUNT(*) > 1 LIMIT 5
-    """).fetchall()
-    if dupes:
-        raise PlayFilesError(f"events repeat: {dupes}")
-    bad_clock = con.execute("""
-        SELECT game_id, event_id FROM plays
-        WHERE NOT regexp_full_match(coalesce(time_in_period, ''), '\\d{1,2}:\\d{2}') LIMIT 5
-    """).fetchall()
-    if bad_clock:
-        raise PlayFilesError(f"events with an unreadable clock: {bad_clock}")
-    con.execute(f"""
-        COPY (
-            SELECT p.game_id, p.event_id, p.sort_order, p.period, p.period_type,
-                   CAST(split_part(p.time_in_period, ':', 1) AS INTEGER) * 60
-                     + CAST(split_part(p.time_in_period, ':', 2) AS INTEGER) AS seconds_into_period,
-                   p.* EXCLUDE (game_id, event_id, sort_order, period, period_type, team_id),
-                   p.team_id, t.team_abbrev
-            FROM plays p
-            LEFT JOIN teams_df t ON t.game_id = p.game_id AND t.team_id = p.team_id
-            ORDER BY p.game_id, p.sort_order, p.event_id
-        ) TO '{tmp / "plays.parquet"}'
-        (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE {PLAYS_ROW_GROUP})
-    """)
-    con.execute(f"""
-        COPY (
-            SELECT CAST(regexp_extract(filename, '(\\d+)\\.csv$', 1) AS INTEGER) AS game_id,
-                   CAST(period AS INTEGER) AS period,
-                   CAST(secondsIntoPeriod AS INTEGER) AS seconds_into_period,
-                   CAST(secondsElapsedGame AS INTEGER) AS seconds_elapsed_game,
-                   situationCode AS situation_code,
-                   strength,
-                   CAST(NULLIF(awayGoalie, '') AS INTEGER) AS away_goalie_id,
-                   CAST(NULLIF(homeGoalie, '') AS INTEGER) AS home_goalie_id,
-                   CAST(awaySkaterCount AS INTEGER) AS away_skater_count,
-                   CAST(homeSkaterCount AS INTEGER) AS home_skater_count,
-                   CAST(string_split(NULLIF(coalesce(awaySkaters, ''), ''), '|') AS INTEGER[])
-                     AS away_skater_ids,
-                   CAST(string_split(NULLIF(coalesce(homeSkaters, ''), ''), '|') AS INTEGER[])
-                     AS home_skater_ids
-            FROM read_csv({_sql_list(timelines.values())}, all_varchar = true,
-                          union_by_name = true, filename = true, header = true)
-            ORDER BY game_id, seconds_elapsed_game
-        ) TO '{tmp / "timelines.parquet"}'
-        (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE {TIMELINES_ROW_GROUP})
-    """)
-    con.execute(f"""
-        COPY (
-            SELECT r.game_id, r.team_id, t.team_abbrev, r.player_id, r.first_name,
-                   r.last_name, CAST(r.sweater_number AS INTEGER) AS sweater_number, r.position
-            FROM roster_df r
-            LEFT JOIN teams_df t USING (game_id, team_id)
-            ORDER BY r.game_id, r.team_id, r.player_id
-        ) TO '{tmp / "rosters.parquet"}' (FORMAT parquet, COMPRESSION zstd)
-    """)
-    summary = {}
-    for name in ("plays.parquet", "timelines.parquet", "rosters.parquet"):
-        rows, games = con.execute(
-            f"SELECT COUNT(*), COUNT(DISTINCT game_id) FROM read_parquet('{tmp / name}')"
-        ).fetchone()
-        summary[name] = {"rows": rows, "games": games}
     return summary
 
 

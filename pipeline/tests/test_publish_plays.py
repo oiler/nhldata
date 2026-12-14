@@ -177,8 +177,8 @@ def test_main_plays_rebuilds_the_default_season(tmp_path, monkeypatch):
     assert seen["seasons"] == ["2023", "2024"]
 
 
-def test_the_site_publish_loads_without_duckdb():
-    """mininet's environment has no duckdb until step 6 (D172); the 05:00 publish must still run."""
-    code = "import sys; sys.modules['duckdb'] = None; import pipeline.publish_data"
+def test_the_site_publish_loads_without_fastparquet():
+    """mininet's environment has no fastparquet until step 6 (D174); the 05:00 publish must still run."""
+    code = "import sys; sys.modules['fastparquet'] = None; import pipeline.publish_data"
     r = subprocess.run([sys.executable, "-c", code], cwd=repo_root(), capture_output=True, text=True)
     assert r.returncode == 0, r.stderr

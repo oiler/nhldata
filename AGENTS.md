@@ -56,7 +56,7 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 - `pandas`: data processing.
 - `requests` and `BeautifulSoup`: HTML scraping when the API returns nothing.
 - Plotly Dash: the browser app. SQLite: its databases.
-- `duckdb`: writes the public play files as Parquet. In CI's install line and on the laptop; joins `pyproject.toml` when the play publish joins the daily run (D172).
+- `fastparquet`: writes the public play files as Parquet; it runs on mininet's CPU, where DuckDB, pyarrow, and Polars don't (D174). In CI's install line and on the laptop; joins `pyproject.toml` when the play publish joins the daily run.
 - `boto3`: the S3 client for Fly's object storage (Tigris), in the publish step and the app.
 - Outputs are JSON for programs and CSV for analysis.
 
