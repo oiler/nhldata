@@ -203,6 +203,8 @@ Record each result under "Results."
 
 - **1. First publish (passed, 2026-12-14).** The first attempt crashed with exit 132 (DuckDB on mininet's CPU, see step 1, again). After the port, oiler published set `20261214T204820Z` from mininet: 2023, 2024, and 2025 with 1,312 games each, and 2026 with 530. The manifest lists 12 files with rows and games; 2026's plays are 168,806 rows in 2.9 MB. The manifest is served with `max-age=300`, the set files with `max-age=31536000, immutable` and `application/vnd.apache.parquet`, and `README.md` answers.
 - **2. Query by public URL (passed, 2026-12-14).** From the laptop with DuckDB and no key, `plays.parquet` for 2026 at `https://nhl-play-data.t3.tigrisblob.io/sets/20261214T204820Z/2026/plays.parquet` returned 168,806 rows and 530 games; game 2026020427 has 3,900 timeline seconds and five goals with team abbreviations. A `Range` request returns `206 Partial Content`.
+- **3. The page against the live bucket (passed, 2026-12-14, local).** See step 5 under "What the release changes."
+- **5. Deploy (2026-12-14).** oiler approved; Fly release v44, built with `--no-cache` after a fresh mirror and sync. `app.nhldata.org/plays` sends the CSP with the bucket in `connect-src`. Headless Chrome on the live site: game 2026020427 loads 307 events in 7 requests (424 KB), the first goal shows Evans with the ten skaters and both goalies, and the only console error is the existing Bootstrap stylesheet. Firefox, Safari, and the phone are oiler's checks.
 
 ## Close-out
 
