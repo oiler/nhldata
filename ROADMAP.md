@@ -30,6 +30,11 @@ mininet publishes data to Fly's object storage (Tigris) after each daily run, an
   - The app loads the Edge burst file once at startup and caches it, so a data swap has to clear that cache.
 - **Open points from D109:** a CORS setting on the public bucket, the Parquet writer (the DuckDB command-line tool through `uvx` keeps `pyproject.toml` unchanged), known DuckDB-Wasm range-request problems on Firefox, and whether to republish the NHL's raw play log in bulk.
 - **Before part 2:** build the per-season Parquet files locally and browse them with DuckDB or Datasette, to settle which columns the viewer and the game page need.
+  - **Started 2026-12-13** on the laptop's mirror (435 games of 2026-27). With DuckDB, the season's flattened plays are 139,000 rows in a 2.1 MB Parquet file (17 MB of CSVs), and the second-by-second timelines are 1.6 million rows in 2.4 MB (181 MB of CSVs); each converts in about a second. A full season should be about 6 to 8 MB per file, small enough for the viewer to download whole, which sidesteps D109's Firefox range-request concern.
+  - **A combined view.** No generated file joins the two today; `corsi_for_game()` and `compute_competition.py` join them in memory only. Joining timelines to plays on game, period, and second gives one row per second with who was on the ice and any event in that second (a second with two events gets two rows); 304 of 307 events in game 2026020427 matched. This is likely the core of both the viewer and the game page's play table.
+  - **Gotcha:** DuckDB's CSV reader parses the plays' `timeInPeriod` ("MM:SS") as a time of day ("MM:SS:00"). Read it as text.
+  - **Open for oiler:** D109 covers play-by-play only. Including the timelines costs about 2.4 MB a season so far and lets the viewer show who was on the ice for every play; it needs oiler's yes as an addition to D109.
+  - **Storage constraint:** Fly attaches one bucket per app, and `nhl-browser` has `nhl-site-data`. The public play bucket (D130) has to belong to the organization, with its own CORS setting, and either mininet's write key gains access to it or a second key is made.
 - **Depends on:** nothing. mininet has run the daily pipeline since v3.3.0.
 
 ### Re-check recent games for corrections
