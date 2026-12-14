@@ -187,7 +187,16 @@ Record each result under "Results."
 
 ## Results
 
-None yet.
+### Step 3, the bucket, key, and CORS (2026-12-14)
+
+- oiler created `nhl-play-data`, public and owned by the `personal` organization. Run from the repository, `fly storage create` attached it to `nhl-browser` and refused, since the app already has a bucket; run from the home folder, it worked.
+- `nhl-mini-write` gained `ReadWrite` on the bucket; `PLAY_BUCKET_NAME` is in mininet's `pipeline.env`. The key can't set CORS (`AccessDenied`), so oiler set the rule in the Tigris dashboard.
+- Checked from the laptop: a preflight from `https://app.nhldata.org` gets `Access-Control-Allow-Origin` for it, the allowed `Range` header, and the four exposed headers; one from `https://example.com` gets no allow-origin header.
+
+### Human test
+
+- **1. First publish (passed, 2026-12-14).** The first attempt crashed with exit 132 (DuckDB on mininet's CPU, see step 1, again). After the port, oiler published set `20261214T204820Z` from mininet: 2023, 2024, and 2025 with 1,312 games each, and 2026 with 530. The manifest lists 12 files with rows and games; 2026's plays are 168,806 rows in 2.9 MB. The manifest is served with `max-age=300`, the set files with `max-age=31536000, immutable` and `application/vnd.apache.parquet`, and `README.md` answers.
+- **2. Query by public URL (passed, 2026-12-14).** From the laptop with DuckDB and no key, `plays.parquet` for 2026 at `https://nhl-play-data.t3.tigrisblob.io/sets/20261214T204820Z/2026/plays.parquet` returned 168,806 rows and 530 games; game 2026020427 has 3,900 timeline seconds and five goals with team abbreviations. A `Range` request returns `206 Partial Content`.
 
 ## Close-out
 
