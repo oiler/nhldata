@@ -4,6 +4,19 @@ Everything not promised yet. An item gains authority only when it moves into `RO
 
 ## Items
 
+### Every 5v5 line combination and pairing in a game (likely to the roadmap soon)
+
+oiler asked on 2026-12-13. Today each game assigns each forward one line number (1 to 4) and each defenseman one pair, so the game page shows only the main units. The idea: for each game, list every forward trio and every defense pair that played together at 5v5, with their time together, above a minimum.
+
+- **Where the data comes from:** the second-by-second timelines. `compute_competition.py` already counts the 5v5 seconds of every forward trio while it assigns lines (`combo_seconds` near `compute_competition.py:418`), then keeps only the line numbers. The same count for defense pairs would be new.
+- **Strictly 5v5:** only `1551` seconds, as everywhere else.
+- **Questions to settle in the design:**
+  - The minimum to list a combination: a fixed time such as 30 seconds, a share of the team's 5v5 time, or all combinations stored with the cutoff chosen on the page.
+  - Seconds with four forwards or three defensemen on the ice: today every three-forward subset of four forwards gets the second. Count those the same, or only seconds with exactly three forwards and two defensemen?
+  - Where it's stored: a new `league.db` table changes the daily build (and the published set), while a per-game file from `compute_competition.py` keeps it out of the database but out of the image too.
+  - What each row shows beyond time together: shots, goals for and against, or expected goals while the unit was on the ice, now or later.
+  - Later, a season view: a team's most-used combinations across games.
+
 ### Add SECURITY.md (soon)
 
 The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long ago, and v3.5.0 added bucket credentials on two machines. oiler asked on 2026-12-13 for it soon.
