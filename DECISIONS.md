@@ -174,3 +174,14 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 - **Ruling:** Part 3 of "Keep the live site current, and publish the play data" isn't built. The game page's "Plays" link (v3.6.1) is the way to a game's play-by-play, and the milestone closes with parts 1 and 2.
 - **Why:** The link reaches the full viewer in one click; a second copy of the viewer on the game page would add upkeep and length for little gain.
 - **Replaces:** the third part of D129.
+
+### D176 (2026-12-15): Lines and pairs go ahead of the corrections re-check
+
+- **Ruling:** A new milestone, "Lines and pairs in a game" (v3.7.0), comes next on the roadmap, ahead of "Re-check recent games for corrections."
+- **Why:** oiler's call on 2026-12-15. It's self-contained and builds on data already trusted; a later correction shifts a unit's attempts as it shifts players' numbers today.
+- **Changes:** the order set by D82.
+
+### D177 (2026-12-15): How lines and pairs are found and shown
+
+- **Ruling:** For each game, every 5v5 forward trio and defense pair that played at least one unbroken 20-second `1551` stretch together, stored in a new `league.db` table, `units_5v5`, built in the same pass as `onice_5v5`. Seconds with four forwards or three defensemen credit every trio or pair within them. Each unit carries its time together, stretches, longest stretch, and 5v5 shot attempts for and against while every member was on the ice. The game page shows them per team with CF%, and CF/60 and CA/60 left blank under 2:00 together. `docs/versions/3.7.0/README.md` is the design.
+- **Why:** A minimum unbroken stretch separates real units from line-change noise better than a total-time minimum (measured 2026-12-13). Building next to `onice_5v5` keeps unit and player numbers consistent, and `league.db` reaches the site without a deploy.

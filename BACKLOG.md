@@ -4,31 +4,9 @@ Everything not promised yet. An item gains authority only when it moves into `RO
 
 ## Items
 
-### Every 5v5 line combination and pairing in a game (likely to the roadmap soon)
+### Lines and pairs: what comes after v3.7.0
 
-oiler asked on 2026-12-13. Today each game assigns each forward one line number (1 to 4) and each defenseman one pair, so the game page shows only the main units. The idea: for each game, list every forward trio and every defense pair that played together at 5v5, with their time together, above a minimum.
-
-- **Where the data comes from:** the second-by-second timelines. `compute_competition.py` already counts the 5v5 seconds of every forward trio while it assigns lines (`combo_seconds` near `compute_competition.py:418`), then keeps only the line numbers. The same count for defense pairs would be new.
-- **Strictly 5v5:** only `1551` seconds, as everywhere else.
-- **Questions to settle in the design:**
-  - The minimum to list a combination. Measured on 2026-12-13 over the laptop's mirror (435 games of 2026-27, through Nov 30): a team uses about 49 forward trios and 14 defense pairs in a game, but most exist only during changes. A total-time cutoff keeps change noise that recurs, such as a trio with 41 seconds over 7 stints, none longer than 11. The better rule is that the unit played at least one unbroken 5v5 stretch of L seconds together. With L = 20, a team-game keeps a median of 13 forward units covering 90% of 5v5 time, and 9 pairs covering 98%; with L = 30, 9 forward units (86%) and 8 pairs (95%). Stints of 1 to 5 seconds are 32% of forward stints and 22% of pair stints but 3% and 1% of the time. The second period shows no more short stints than the first or third. Starting point: L = 20 for both, with each row showing total time and number of stints.
-  - Seconds with four forwards or three defensemen on the ice: today every three-forward subset of four forwards gets the second. Count those the same, or only seconds with exactly three forwards and two defensemen?
-  - Where it's stored: a new `league.db` table changes the daily build (and the published set), while a per-game file from `compute_competition.py` keeps it out of the database but out of the image too.
-  - What each row shows beyond time together: shots, goals for and against, or expected goals while the unit was on the ice, now or later.
-  - Later, a season view: a team's most-used combinations across games.
-
-### Shot attempts for and against each line and pairing in a game (goes with the item above)
-
-oiler asked on 2026-12-13. For each unit the item above lists in a game, show its 5v5 shot attempts for and against while all its members were on the ice together, summed for the game, next to its time together, and the same two numbers per 60 minutes of that time.
-
-- **Example:** in an EDM game, the row for McDavid / Draisaitl / Podkolzin (this season's most-used EDM trio) shows their 5v5 time together, attempts for (CF) and against (CA), and CF/60 and CA/60. The same for Ekholm / Bouchard, the top pair.
-- **What counts as an attempt:** goals, shots on goal, missed shots, and blocked shots, at `1551` only. That's `_CORSI_TYPES` in `build_league_db.py`.
-- **Reuse:** `corsi_for_game()` in `pipeline/build_dbs/build_league_db.py` already credits each player's on-ice CF and CA by finding the shooter in the timeline's home or away skaters at the event's second. A unit's count is the attempts at seconds when every member of the unit is on the ice, using the same timeline lookup, so unit and player numbers agree.
-- **Per 60:** `CF × 3600 / seconds together`. With a 20-second minimum on the unit (item above), a unit's time can be under a minute, so per-60 numbers on small samples swing widely. The design should decide whether to show per 60 only above some time together, or show it with the time beside it.
-- **Questions for the design:**
-  - An attempt in the same second as a line change: the timeline already gives the departing player that second, so the attempt goes to whoever the timeline has on the ice. Accept that, as the player numbers do.
-  - Also show CF% (`CF / (CF + CA)`)? It's the usual single number for a unit.
-  - `GLOSSARY.md` and `browser/glossary.py` have no CF, CA, or CF/60 entry yet; add them with the feature.
+- v3.7.0 ("Lines and pairs in a game" in `ROADMAP.md`) takes the two 2026-12-13 items on every 5v5 line and pairing in a game and their shot attempts. Left for later: a season view of a team's most-used units, and goals or expected goals per unit.
 
 ### Add SECURITY.md (soon)
 

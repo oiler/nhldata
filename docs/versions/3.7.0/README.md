@@ -1,0 +1,95 @@
+# v3.7.0: Lines and pairs in a game
+
+**Created:** 2026-12-15 09:12
+
+A new `ROADMAP.md` milestone, "Lines and pairs in a game," ahead of the corrections re-check (D176). For each game, the game page lists every 5v5 forward trio and defense pair that played together, with their time together and their shot attempts for and against. It joins two `BACKLOG.md` items from 2026-12-13: "Every 5v5 line combination and pairing in a game" and "Shot attempts for and against each line and pairing in a game."
+
+Rulings: D176 (this milestone goes ahead of the corrections re-check), D177 (the design below, agreed in chat on 2026-12-15), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data).
+
+**Status:** design, agreed in chat on 2026-12-15. Waiting for oiler's go before code.
+
+## What the release changes
+
+Filled in as the work lands.
+
+## Design
+
+### What exists today
+
+- **Line numbers.** `pipeline/competition/compute_competition.py` (`assign_forward_lines`) counts every forward trio's 5v5 seconds in a game, assigns lines 1 to 4 greedily, and keeps only each player's line number. Defense pairs get a pair number the same way. The game page shows those numbers in its player tables.
+- **On-ice attempts.** `pipeline/build_dbs/build_league_db.py` builds `onice_5v5`: for each game and player, 5v5 shot attempts for and against (`corsi_for_game`), crediting an attempt to the skaters the timeline has on the ice at its second. Attempts are goals, shots on goal, missed shots, and blocked shots (`_CORSI_TYPES`), at `1551` only.
+- **Positions.** The `competition` table holds each player's position (`F`, `D`, `G`) and team for each game.
+- **The site's data.** `league.db` is published after each run (v3.5.0), so a new table reaches the site with no deploy. `browser/verify_runtime_data.py` lists the tables a `league.db` must have.
+
+### What counts as a unit
+
+- **A forward trio:** three forwards of one team on the ice together at a `1551` second. **A defense pair:** two defensemen likewise. Positions come from `competition`.
+- **Strictly 5v5:** only `1551` seconds count, for time and for attempts.
+- **Four forwards or three defensemen on the ice:** every trio or pair within them gets the second, as the line numbers already do. These seconds are rare: a defenseman playing forward, or the reverse.
+- **Which units are listed:** a unit that played at least one unbroken 5v5 stretch of 20 seconds together. A stretch ends when the unit breaks up or the second isn't `1551`. Measured on 2026-12-13 over 435 games: a team-game keeps a median of 13 forward units covering 90% of its 5v5 time, and 9 pairs covering 98%. A total-time cutoff would keep change-time noise that recurs, such as a trio with 41 seconds over 7 stints, none longer than 11.
+
+### What each unit carries
+
+- `seconds`: 5v5 seconds together in the game. `stints`: how many separate stretches. `longest_stint`: the longest, in seconds.
+- `cf`, `ca`: 5v5 shot attempts for and against while every member was on the ice, found the way `corsi_for_game` finds them, so unit and player numbers agree.
+- On the page: CF%, `cf / (cf + ca)`, and CF/60 and CA/60, `cf × 3600 / seconds`. The per-60 numbers are blank under 2:00 together, where a single attempt moves them too far.
+
+### Storage
+
+- A new `league.db` table, `units_5v5`: `gameId`, `team`, `kind` (`F` or `D`), `player1`, `player2`, `player3` (empty for pairs; IDs in ascending order), `seconds`, `stints`, `longest_stint`, `cf`, `ca`. Only listed units are stored.
+- Built in `build_league_db.py` in the same pass over each game as `onice_5v5`, so each timeline is read once. The unit logic is a pure function, `units_for_game(timeline_rows, flat_df, positions, teams)`, tested on synthetic rows.
+- Size: about 1,312 games × 2 teams × 22 units, about 58,000 rows a season.
+- Not added to `REQUIRED_TABLES`: a `league.db` without it (the 2025 copy until it's rebuilt, or the image's baked copy) must still deploy. The game page leaves the section out when the table is missing.
+- 2025-26 gets the table when its `league.db` is rebuilt by hand on mininet, after the build change lands. 2024-25 isn't offered in the browser's season bar, so it waits for its next rebuild.
+
+### The daily build
+
+- The build takes about 6.5 minutes on mininet against a 30-minute limit (`pipeline/orchestrator/tools/build.py`). Before the change joins the daily run, measure the added time on the laptop for a full season and scale it by mininet's 6 to 7 times. If it adds more than a few minutes, move the unit pass where it costs less before landing.
+
+### The game page
+
+- A section per team, "5v5 lines and pairs," after the player tables: a forward-trio table and a defense-pair table, sorted by time together.
+- Columns: the players (last names, each linking to its player page), time together (`MM:SS`), stretches, CF, CA, CF%, CF/60, CA/60.
+- On a phone, each table scrolls in its own box, as the page's other tables do.
+- Glossary entries for CF, CA, CF%, CF/60 and CA/60, and "time together" and "stretches," in `GLOSSARY.md` and `browser/glossary.py`, with header definitions on the new tables.
+
+### What this release doesn't do
+
+- No season view of a team's most-used units. It's the natural next step, and `units_5v5` holds what it needs.
+- No change to the line numbers or how they're assigned.
+- No expected goals or goals for and against per unit.
+
+### Order of work
+
+Each step is one commit on `master` with the full test suite passing. mininet pulls `master` before every 05:00 run, so a commit that changes the build lands only after it's measured.
+
+1. `units_for_game` and its tests. Not called by the build.
+2. Measure it on the laptop over a full season (2025-26): time, rows, and a consistency check that a unit's CF never exceeds any member's `onice_5v5` CF in the same game.
+3. `build_units_5v5_table` wired into `build_league_db.py`, sharing the `onice_5v5` pass. This changes the daily build; the next morning, confirm the run's build time and that the published `league.db` has the table.
+4. The game page section and the glossary entries. oiler approves a deploy.
+5. Rebuild 2025-26's `league.db` on mininet by hand, and publish. oiler runs the commands.
+
+### Tests
+
+- `units_for_game` on synthetic timelines, one test per rule: a trio with a 20-second stretch is listed and one with only 19 isn't; a stretch breaks when the unit breaks up and when the second isn't `1551`; four forwards credit all four trios; pairs are found the same way; IDs are stored in ascending order; an attempt counts for the unit only when every member is on the ice; `cf` and `ca` follow the shooter's side.
+- The build step: a missing timeline skips the game, as `onice_5v5` does.
+- The game page: the section is left out when `units_5v5` is missing, and per-60 cells are blank under 120 seconds.
+
+## Human test
+
+1. The morning after step 3, the daily run's log shows the build's time, and the published `league.db` for 2026 holds `units_5v5`.
+2. On the live site, open an EDM game. The forward table's top row is the trio that played most; check that its time together is plausible against the players' 5v5 ice time in the player tables above it.
+3. Check one unit's CF and CA against `/plays` for the same game: filter to shot attempts at 5v5 and count those with all three members on the ice.
+4. On the phone, the new tables scroll in their own boxes.
+
+## Results
+
+None yet.
+
+## Close-out
+
+- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
+- [ ] The version added to `CHANGELOG.md`
+- [ ] The milestone's row and log entry added to `docs/history.md`
+- [ ] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
+- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
