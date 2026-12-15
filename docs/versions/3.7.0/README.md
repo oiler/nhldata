@@ -6,11 +6,13 @@ A new `ROADMAP.md` milestone, "Lines and pairs in a game," ahead of the correcti
 
 Rulings: D176 (this milestone goes ahead of the corrections re-check), D177 (the design below, agreed in chat on 2026-12-15), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data).
 
-**Status:** design, agreed in chat on 2026-12-15. Waiting for oiler's go before code.
+**Status:** building. oiler gave the go on 2026-12-15.
 
 ## What the release changes
 
 Filled in as the work lands.
+
+- **Step 1, the unit finder.** `units_for_game` in `pipeline/build_dbs/build_league_db.py`, with `MIN_UNIT_STINT = 20` and `pipeline/build_dbs/tests/test_units_5v5.py`, one test per rule. Not called by the build.
 
 ## Design
 

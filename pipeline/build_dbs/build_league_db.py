@@ -28,6 +28,7 @@ import os
 import sqlite3
 import sys as _sys
 from datetime import date
+from itertools import combinations
 from pathlib import Path
 
 import pandas as pd
@@ -338,6 +339,93 @@ def corsi_for_game(flat_df, timeline_rows, game_id):
 
     records = [{"gameId": game_id, "playerId": pid, **v} for pid, v in counts.items()]
     return pd.DataFrame(records, columns=["gameId", "playerId", "cf", "ca"])
+
+
+# A unit is listed only if it played one unbroken 5v5 stretch at least this long
+# (D177): shorter units are mostly line changes. Measured 2026-12-13.
+MIN_UNIT_STINT = 20
+UNIT_COLUMNS = ["gameId", "team", "kind", "player1", "player2", "player3",
+                "seconds", "stints", "longest_stint", "cf", "ca"]
+
+
+def _side_units(skaters, positions):
+    """Every forward trio and defense pair among one side's skaters, IDs ascending."""
+    fwd = sorted(p for p in skaters if positions.get(p) == "F")
+    dee = sorted(p for p in skaters if positions.get(p) == "D")
+    return [("F", u) for u in combinations(fwd, 3)] + [("D", u) for u in combinations(dee, 2)]
+
+
+def units_for_game(flat_df, timeline_rows, game_id, positions, teams):
+    """Every 5v5 forward trio and defense pair in one game (v3.7.0, D177).
+
+    Counts each unit's 1551 seconds together and its unbroken stretches; a
+    stretch ends when the unit breaks up, at a second that isn't 1551, or at a
+    period's end. Seconds with four forwards or three defensemen credit every
+    trio or pair within them, as the line numbers do. Attempts for and against
+    are found as corsi_for_game finds them: an attempt counts for a unit when
+    every member is on the ice at the event's second. Returns only units with a
+    stretch of at least MIN_UNIT_STINT seconds.
+    """
+    stats = {}  # (kind, unit) -> dict
+    run = {}    # unit key -> current stretch length
+    onice = {}  # (period, second) -> (away units, home units, away skaters, home skaters)
+    prev = None
+    for row in timeline_rows:
+        period, second = int(row["period"]), int(row["secondsIntoPeriod"])
+        away = [int(p) for p in row["awaySkaters"].split("|")] if row.get("awaySkaters") else []
+        home = [int(p) for p in row["homeSkaters"].split("|")] if row.get("homeSkaters") else []
+        contiguous = prev == (period, second - 1)
+        prev = (period, second)
+        present = set()
+        if row.get("situationCode") == "1551":
+            away_units, home_units = _side_units(away, positions), _side_units(home, positions)
+            onice[(period, second)] = (away_units, home_units, set(away), set(home))
+            present = set(away_units) | set(home_units)
+        for key in list(run):
+            if key not in present or not contiguous:
+                del run[key]
+        for key in present:
+            s = stats.setdefault(key, {"seconds": 0, "stints": 0, "longest_stint": 0, "cf": 0, "ca": 0})
+            s["seconds"] += 1
+            if key not in run:
+                s["stints"] += 1
+            run[key] = run.get(key, 0) + 1
+            s["longest_stint"] = max(s["longest_stint"], run[key])
+
+    attempts = flat_df[
+        flat_df["typeDescKey"].isin(_CORSI_TYPES)
+        & flat_df["situationCode"].astype(str).isin(FIVE_V_FIVE)
+    ] if len(flat_df) else flat_df
+    for _, e in attempts.iterrows():
+        shooter = e.get("details.shootingPlayerId")
+        if pd.isna(shooter):
+            shooter = e.get("details.scoringPlayerId")
+        if pd.isna(shooter):
+            continue
+        key = (int(e["periodDescriptor.number"]), _mmss_to_secs(e["timeInPeriod"]))
+        if key not in onice:
+            continue
+        away_units, home_units, away, home = onice[key]
+        if int(shooter) in home:
+            for_units, against_units = home_units, away_units
+        elif int(shooter) in away:
+            for_units, against_units = away_units, home_units
+        else:
+            continue
+        for unit in for_units:
+            stats[unit]["cf"] += 1
+        for unit in against_units:
+            stats[unit]["ca"] += 1
+
+    records = []
+    for (kind, unit), s in stats.items():
+        if s["longest_stint"] < MIN_UNIT_STINT:
+            continue
+        ids = list(unit) + [None] * (3 - len(unit))
+        records.append({"gameId": game_id, "team": teams.get(unit[0]), "kind": kind,
+                        "player1": ids[0], "player2": ids[1], "player3": ids[2], **s})
+    out = pd.DataFrame(records, columns=UNIT_COLUMNS)
+    return out.astype({"player3": "Int64"})
 
 
 def build_onice_5v5_table(conn):
