@@ -3,7 +3,7 @@ import math
 
 import dash
 import pandas as pd
-from dash import html, dash_table
+from dash import dcc, html, dash_table
 from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
@@ -227,6 +227,8 @@ def layout(game_id=None, **_query):
             f"{meta['gameDate']}  |  {score_str}",
             style={"fontSize": "1.1rem", "marginBottom": "1rem"},
         ),
+        # Every event in this game, with who was on the ice (v3.6.0).
+        html.P(dcc.Link("Plays", href=f"/plays?game={gid}")),
         html.Div(heaviness_table, className="table-scroll"),
         html.Div([
             html.Div([html.H4(f"{away} (Away)"), away_table]),

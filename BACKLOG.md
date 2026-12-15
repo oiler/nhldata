@@ -49,9 +49,10 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 - The fix: end the overtime period at the game's last second in `pipeline/timelines/generate_timeline.py`, then rebuild. Check that no stat reads the padded seconds first.
 - Found while building the `/plays` viewer (v3.6.0, 2026-12-14).
 
-### The play table on the game page links to `/plays`
+### `/plays` follows a game's season
 
-- Until part 3 ships, a "Plays" link on `/game/<id>` to `/plays?game=<id>` would connect the two pages. `/plays` already accepts `?game=`.
+- `/plays?game=<id>` selects the game only when it's in the season chosen in the season bar, so a link from a 2025-26 game page while 2026-27 is selected opens with no game picked. The game id carries its season, so `/plays` could switch the season bar to it.
+- Found in v3.6.1 (2026-12-15).
 
 ### Flattened plays for 2021-22 and 2022-23
 

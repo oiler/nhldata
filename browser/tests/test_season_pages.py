@@ -112,3 +112,21 @@ def test_game_league_mean_wppi_is_none_while_metrics_empty(monkeypatch, tmp_path
     conn.commit()
     conn.close()
     assert game._league_mean_wppi("2026") is None
+
+
+def test_game_page_links_to_its_plays(monkeypatch):
+    meta = pd.DataFrame([{"gameDate": "2026-11-28", "awayTeam_abbrev": "EDM", "homeTeam_abbrev": "SEA",
+                          "awayTeam_score": 3, "homeTeam_score": 2}])
+    monkeypatch.setattr(game, "league_query",
+                        lambda sql, params=(), season=None: meta if sql == game._META_SQL else pd.DataFrame())
+    links = [c for c in _walk(game.layout(game_id="2026020427"))
+             if getattr(c, "href", None) == "/plays?game=2026020427"]
+    assert links and links[0].children == "Plays"
+
+
+def _walk(component):
+    yield component
+    children = getattr(component, "children", None)
+    for child in children if isinstance(children, list) else [children]:
+        if child is not None and not isinstance(child, (str, int, float)):
+            yield from _walk(child)
