@@ -1,11 +1,13 @@
 """
 Build a league-wide SQLite database for the NHL Data Browser.
 
-Creates 8 tables:
+Creates these tables, among others:
   - competition:      all rows from data/<season>/generated/competition/*.csv
   - players:          from data/<season>/generated/players/csv/players.csv
   - games:            from data/<season>/generated/flatboxscores/boxscores.csv
   - points_5v5:       5v5 goals/assists from flatplays CSVs
+  - onice_5v5:        per-game on-ice 5v5 shot attempts for and against, per player
+  - units_5v5:        every 5v5 forward trio and defense pair in each game (v3.7.0)
   - elite_forwards:   per-team elite forward classification (tTOI%, iTOI%, P/60 model)
   - elite_defensemen: per-team elite defensemen (production + deployment designations)
   - player_metrics:   PPI, PPI+, wPPI, wPPI+, avg_toi_share per eligible skater (GP >= 5)
@@ -369,18 +371,23 @@ def units_for_game(flat_df, timeline_rows, game_id, positions, teams):
     stats = {}  # (kind, unit) -> dict
     run = {}    # unit key -> current stretch length
     onice = {}  # (period, second) -> (away units, home units, away skaters, home skaters)
+    lineups = {}  # (away, home) text -> the above without the second; lineups repeat
     prev = None
     for row in timeline_rows:
         period, second = int(row["period"]), int(row["secondsIntoPeriod"])
-        away = [int(p) for p in row["awaySkaters"].split("|")] if row.get("awaySkaters") else []
-        home = [int(p) for p in row["homeSkaters"].split("|")] if row.get("homeSkaters") else []
         contiguous = prev == (period, second - 1)
         prev = (period, second)
         present = set()
         if row.get("situationCode") == "1551":
-            away_units, home_units = _side_units(away, positions), _side_units(home, positions)
-            onice[(period, second)] = (away_units, home_units, set(away), set(home))
-            present = set(away_units) | set(home_units)
+            text = (row.get("awaySkaters") or "", row.get("homeSkaters") or "")
+            if text not in lineups:
+                away = [int(p) for p in text[0].split("|")] if text[0] else []
+                home = [int(p) for p in text[1].split("|")] if text[1] else []
+                away_units, home_units = _side_units(away, positions), _side_units(home, positions)
+                lineups[text] = (away_units, home_units, set(away), set(home),
+                                 frozenset(away_units) | frozenset(home_units))
+            *entry, present = lineups[text]
+            onice[(period, second)] = tuple(entry)
         for key in list(run):
             if key not in present or not contiguous:
                 del run[key]
@@ -429,9 +436,16 @@ def units_for_game(flat_df, timeline_rows, game_id, positions, teams):
 
 
 def build_onice_5v5_table(conn):
-    """Per-game on-ice 5v5 Corsi from flatplays joined to per-second timelines."""
+    """Per-game on-ice 5v5 Corsi, and every 5v5 trio and pair (units_5v5, v3.7.0).
+
+    One pass over the games, so each timeline is read once. Positions and teams
+    come from the competition table, which is built first.
+    """
     timelines_dir = os.path.join(SEASON_DIR, "generated", "timelines", "csv")
-    frames = []
+    comp = pd.read_sql_query("SELECT gameId, playerId, position, team FROM competition", conn)
+    lookups = {gid: (dict(zip(g.playerId, g.position)), dict(zip(g.playerId, g.team)))
+               for gid, g in comp.groupby("gameId")}
+    frames, unit_frames = [], []
     skipped = 0
     for path in sorted(glob.glob(os.path.join(FLATPLAYS_DIR, "*.csv"))):
         game_id = int(os.path.basename(path).replace(".csv", ""))
@@ -442,17 +456,16 @@ def build_onice_5v5_table(conn):
         with open(timeline_path, newline="") as f:
             timeline_rows = list(csv.DictReader(f))
         flat_df = pd.read_csv(path, low_memory=False)
-        game_df = corsi_for_game(flat_df, timeline_rows, game_id)
-        frames.append(game_df)
-    if not frames:
-        pd.DataFrame(columns=["gameId", "playerId", "cf", "ca"]).to_sql(
-            "onice_5v5", conn, if_exists="replace", index=False
-        )
-        print(f"  onice_5v5: 0 rows ({skipped} games skipped, no timeline)")
-        return
-    out = pd.concat(frames, ignore_index=True)
-    out.to_sql("onice_5v5", conn, if_exists="replace", index=False)
-    print(f"  onice_5v5: {len(out)} rows from {len(frames)} games ({skipped} skipped, no timeline)")
+        frames.append(corsi_for_game(flat_df, timeline_rows, game_id))
+        positions, teams = lookups.get(game_id, ({}, {}))
+        unit_frames.append(units_for_game(flat_df, timeline_rows, game_id, positions, teams))
+    onice = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["gameId", "playerId", "cf", "ca"])
+    onice.to_sql("onice_5v5", conn, if_exists="replace", index=False)
+    units = (pd.concat(unit_frames, ignore_index=True) if unit_frames
+             else pd.DataFrame(columns=UNIT_COLUMNS))
+    units.to_sql("units_5v5", conn, if_exists="replace", index=False)
+    print(f"  onice_5v5: {len(onice)} rows from {len(frames)} games ({skipped} skipped, no timeline)")
+    print(f"  units_5v5: {len(units)} trios and pairs")
 
 
 def build_elite_forwards_table(conn):

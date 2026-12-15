@@ -112,3 +112,50 @@ def test_attempts_count_for_and_against_while_every_member_is_on_the_ice():
 
 def test_no_timeline_gives_no_units():
     assert _units([]).empty
+
+
+def test_the_build_writes_units_beside_onice_and_skips_a_game_without_a_timeline(tmp_path, monkeypatch):
+    import csv
+    import sqlite3
+
+    from pipeline.build_dbs import build_league_db as bl
+
+    flat_dir = tmp_path / "generated" / "flatplays"
+    tl_dir = tmp_path / "generated" / "timelines" / "csv"
+    flat_dir.mkdir(parents=True)
+    tl_dir.mkdir(parents=True)
+    for gid in (7, 8):
+        pd.DataFrame([_shot(5, 21)]).to_csv(flat_dir / f"{gid}.csv", index=False)
+    rows = _rows(25)
+    with open(tl_dir / "7.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    monkeypatch.setattr(bl, "SEASON_DIR", str(tmp_path))
+    monkeypatch.setattr(bl, "FLATPLAYS_DIR", str(flat_dir))
+    conn = sqlite3.connect(":memory:")
+    pd.DataFrame([{"gameId": g, "playerId": p, "position": POS[p], "team": TEAM[p]}
+                  for g in (7, 8) for p in POS]).to_sql("competition", conn, index=False)
+    bl.build_onice_5v5_table(conn)
+    units = pd.read_sql("SELECT * FROM units_5v5", conn)
+    assert set(units.gameId) == {7}
+    assert list(units.columns) == bl.UNIT_COLUMNS
+    trio = _row(units, 21, 22, 23)
+    assert (trio.seconds, trio.cf, trio.ca) == (25, 1, 0)
+    assert set(pd.read_sql("SELECT gameId FROM onice_5v5", conn).gameId) == {7}
+
+
+def test_the_build_writes_an_empty_units_table_when_no_game_has_a_timeline(tmp_path, monkeypatch):
+    import sqlite3
+
+    from pipeline.build_dbs import build_league_db as bl
+
+    flat_dir = tmp_path / "generated" / "flatplays"
+    flat_dir.mkdir(parents=True)
+    pd.DataFrame([_shot(5, 21)]).to_csv(flat_dir / "7.csv", index=False)
+    monkeypatch.setattr(bl, "SEASON_DIR", str(tmp_path))
+    monkeypatch.setattr(bl, "FLATPLAYS_DIR", str(flat_dir))
+    conn = sqlite3.connect(":memory:")
+    pd.DataFrame(columns=["gameId", "playerId", "position", "team"]).to_sql("competition", conn, index=False)
+    bl.build_onice_5v5_table(conn)
+    assert list(pd.read_sql("SELECT * FROM units_5v5", conn).columns) == bl.UNIT_COLUMNS
