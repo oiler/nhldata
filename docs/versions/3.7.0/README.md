@@ -90,7 +90,10 @@ Each step is one commit on `master` with the full test suite passing. mininet pu
 
 ## Results
 
-None yet.
+### Deploy, 2026-12-15
+
+- **Run by:** Claude, with oiler's approval.
+- **Result:** Deployed as Fly release v46, built with `--no-cache`. The live game page for 2026020427 shows its four player tables with no errors, and no lines-and-pairs section yet, as designed: the published `league.db` was built before `units_5v5` existed. The section should appear after the next 05:00 run publishes a `league.db` with the table.
 
 ## Close-out
 
