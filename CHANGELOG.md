@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.6.1] - 2026-12-15
+### Added
+- Each game page links to its plays: "Plays" under the score opens `/plays`
+  with that game selected.
+
 ## [3.6.0] - 2026-12-15
 ### Added
 - A Plays page, `/plays`: pick a game and see every event in order, with the

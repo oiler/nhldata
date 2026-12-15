@@ -21,3 +21,8 @@ A follow-up to v3.6.0, within the `ROADMAP.md` milestone "Keep the live site cur
 - **Result:** Passed. The full suite gives 540 passed. From `/game/2026020427`, the link opened `/plays?game=2026020427` with "2026-11-28 · EDM at SEA, 3–2" selected and 307 of 307 events.
 - **Found:** `/plays` selects the game only when it belongs to the season chosen in the season bar; a 2025-26 game page followed while 2026-27 is selected opens `/plays` with no game picked.
 - **Changed:** Nothing.
+
+### Deploy, 2026-12-15
+
+- **Run by:** Claude, with oiler's approval.
+- **Result:** Deployed as Fly release v45, built with `--no-cache`. On the live site, following "Plays" from `/game/2026020427` opened `/plays?game=2026020427` with the game selected and 307 of 307 events. That is the human test, run headless; it passed.
