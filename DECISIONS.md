@@ -168,3 +168,9 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 - **Ruling:** mininet writes the play files with fastparquet 2026.11.0, 20 games at a time, pinned in `pyproject.toml` in the commit that wires the play publish into the service. Each side's skaters ship as `|`-joined text, such as `"8477493|8477495|8477933"`, the form the timeline CSVs use.
 - **Why:** mininet's Core 2 Duo lacks SSE4.2 and POPCNT (as in D80). duckdb 2.0.1 and pyarrow 26.0.1 crashed there with an illegal instruction, and every Polars runtime is built to need both features; fastparquet runs. It can't write list columns. A season's timelines measured 7.2 MB, 7.5 seconds on the laptop, and 254 MB of memory, and hyparquet (D173) reads them.
 - **Replaces:** D172, and D167's list of player IDs.
+
+### D175 (2026-12-15): No play table on the game page
+
+- **Ruling:** Part 3 of "Keep the live site current, and publish the play data" isn't built. The game page's "Plays" link (v3.6.1) is the way to a game's play-by-play, and the milestone closes with parts 1 and 2.
+- **Why:** The link reaches the full viewer in one click; a second copy of the viewer on the game page would add upkeep and length for little gain.
+- **Replaces:** the third part of D129.
