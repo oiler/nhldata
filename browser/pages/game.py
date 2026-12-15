@@ -106,6 +106,95 @@ def _make_position_table(df, pos="F"):
     )
 
 
+_UNITS_SQL = """
+SELECT u.team, u.kind, u.player1, u.player2, u.player3, u.seconds, u.stints, u.cf, u.ca,
+       p1.lastName AS name1, p2.lastName AS name2, p3.lastName AS name3
+FROM units_5v5 u
+LEFT JOIN players p1 ON p1.playerId = u.player1
+LEFT JOIN players p2 ON p2.playerId = u.player2
+LEFT JOIN players p3 ON p3.playerId = u.player3
+WHERE u.gameId = ?
+ORDER BY u.seconds DESC
+"""
+
+# Per-60 rates swing too far on less time together than this (D177).
+MIN_PER60_SECONDS = 120
+
+_UNIT_COLUMNS = [
+    {"name": "Players",   "id": "players",   "presentation": "markdown"},
+    {"name": "Together",  "id": "together"},
+    {"name": "Stretches", "id": "stints",    "type": "numeric"},
+    {"name": "CF",        "id": "cf",        "type": "numeric"},
+    {"name": "CA",        "id": "ca",        "type": "numeric"},
+    {"name": "CF%",       "id": "cf_pct",    "type": "numeric", "format": FormatTemplate.percentage(1).nully("\u2014")},
+    {"name": "CF/60",     "id": "cf60",      "type": "numeric", "format": Format(precision=1, scheme=Scheme.fixed).nully("\u2014")},
+    {"name": "CA/60",     "id": "ca60",      "type": "numeric", "format": Format(precision=1, scheme=Scheme.fixed).nully("\u2014")},
+]
+
+
+def load_units(gid, season):
+    """The game's 5v5 trios and pairs, or None when league.db has no units_5v5 (built before v3.7.0)."""
+    has = league_query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'units_5v5'",
+                       season=season)
+    if has.empty:
+        return None
+    return league_query(_UNITS_SQL, params=(gid,), season=season)
+
+
+def _md_escape(text):
+    return "".join("\\" + ch if ch in "[]()*_`\\" else ch for ch in str(text))
+
+
+def _player_link(pid, name):
+    return f"[{_md_escape(name if isinstance(name, str) and name else pid)}](/player/{int(pid)})"
+
+
+def unit_rows(units, team, kind):
+    """Table rows for one team's trios (kind "F") or pairs ("D"), longest together first."""
+    df = units[(units["team"] == team) & (units["kind"] == kind)].sort_values("seconds", ascending=False)
+    rows = []
+    for r in df.itertuples():
+        ids = [(r.player1, r.name1), (r.player2, r.name2), (r.player3, r.name3)]
+        links = [_player_link(pid, name) for pid, name in ids if pd.notna(pid)]
+        attempts = r.cf + r.ca
+        enough = r.seconds >= MIN_PER60_SECONDS
+        rows.append({
+            "players": " \u00b7 ".join(links),
+            "seconds": int(r.seconds),
+            "together": seconds_to_mmss(r.seconds),
+            "stints": int(r.stints),
+            "cf": int(r.cf),
+            "ca": int(r.ca),
+            "cf_pct": r.cf / attempts if attempts else None,
+            "cf60": r.cf * 3600 / r.seconds if enough else None,
+            "ca60": r.ca * 3600 / r.seconds if enough else None,
+        })
+    return rows
+
+
+def units_section(units, team):
+    """A team's "5v5 lines and pairs": a trio table and a pair table. None without units_5v5."""
+    if units is None:
+        return None
+    parts = [html.H5("5v5 lines and pairs", style={"marginTop": "1.5rem", "marginBottom": "0.25rem"})]
+    for kind, label in (("F", "Forward trios"), ("D", "Defense pairs")):
+        rows = unit_rows(units, team, kind)
+        parts.append(html.H6(label, style={"marginTop": "0.75rem", "marginBottom": "0.25rem"}))
+        if not rows:
+            parts.append(html.P("None played 20 seconds together in one stretch."))
+            continue
+        parts.append(html.Div(
+            dash_table.DataTable(
+                columns=_UNIT_COLUMNS,
+                data=rows,
+                sort_action="native",
+                **table_styles(_UNIT_COLUMNS),
+            ),
+            className="table-wrap",
+        ))
+    return html.Div(parts)
+
+
 def _make_player_tables(df):
     """Return an html.Div with separate sortable Forwards and Defensemen tables."""
     sections = []
@@ -131,6 +220,7 @@ def layout(game_id=None, **_query):
     meta_df    = league_query(_META_SQL, params=(gid,), season=season)
     heavy_df   = league_query(_HEAVINESS_SQL, params=(gid,), season=season)
     players_df = league_query(_PLAYERS_SQL, params=(gid,), season=season)
+    units      = load_units(gid, season)
 
     if meta_df.empty:
         return html.Div(f"Game {gid} not found.")
@@ -231,7 +321,7 @@ def layout(game_id=None, **_query):
         html.P(dcc.Link("Plays", href=f"/plays?game={gid}")),
         html.Div(heaviness_table, className="table-scroll"),
         html.Div([
-            html.Div([html.H4(f"{away} (Away)"), away_table]),
-            html.Div([html.H4(f"{home} (Home)"), home_table]),
+            html.Div([html.H4(f"{away} (Away)"), away_table, units_section(units, away)]),
+            html.Div([html.H4(f"{home} (Home)"), home_table, units_section(units, home)]),
         ], className="game-teams"),
     ])

@@ -79,3 +79,23 @@ SB/a60 = 681 × 3600 / 113,088 = 21.68
 Among 2025-26 skaters with at least 500 minutes, forwards had a median of 5.18 (middle half 3.2–7.6, top 10% above 10.7) and defensemen a median of 1.66 (middle half 1.1–2.6, top 10% above 3.5). Small-sample call-ups can post very high SB/a60 values from short stints — interpret with care for players below ~500 minutes of TOI.
 
 **Why this metric is filter-stable:** unlike most columns on the skaters leaderboard, SB/a60 is computed from season totals. When the page is date-filtered, the rest of the row updates but this column continues to reflect the player's full-season skating attribute.
+
+---
+
+## Lines and pairs (Together, Stretches, CF, CA, CF%, CF/60, CA/60)
+
+The game page lists every 5v5 forward trio and defense pair that played together in the game (v3.7.0). Only situation `1551` counts: both goalies in, five skaters a side.
+
+- **Which units are listed:** a trio or pair that played at least one unbroken stretch of 20 seconds together. A stretch ends when the unit breaks up, play leaves `1551`, or the period ends. Most shorter units meet only during line changes.
+- **Four forwards or three defensemen:** a second with four forwards on the ice counts for each of the four trios among them, and three defensemen for each of the three pairs, as the line numbers do.
+- **Together:** the unit's 5v5 seconds together, as `MM:SS`. **Stretches:** how many separate stretches made up that time.
+- **CF and CA:** 5v5 shot attempts (goals, shots on goal, missed shots, and blocked shots) for and against while every member was on the ice. An attempt is credited to the skaters the timeline has on the ice at its second, as each player's on-ice numbers are.
+
+```
+CF%   = CF / (CF + CA)
+CF/60 = CF × 3600 / seconds together
+CA/60 = CA × 3600 / seconds together
+```
+
+CF/60 and CA/60 are left blank under 2:00 together, and CF% when there were no attempts.
+

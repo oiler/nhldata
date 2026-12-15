@@ -60,6 +60,16 @@ TEAMS_AND_GAMES = [
      "Team PPI for a team and for its opponent in one game, on the team page's game log."),
     ('Game wPPI+',
      "A skater's wPPI+ for one game: PPI+ times that game's 5v5 ice time, divided by the league mean wPPI, times 100. It uses the season's league mean, so it compares directly with season wPPI+."),
+    ('Together',
+     '5v5 time a forward trio or defense pair spent on the ice together in one game (situation 1551 only). A unit is listed when it played at least one unbroken 20-second stretch together; shorter units are mostly line changes. A second with four forwards or three defensemen on the ice counts for every trio or pair among them.'),
+    ('Stretches',
+     "The number of separate, unbroken stretches a unit played together at 5v5 in one game. A stretch ends when the unit breaks up, play leaves 5v5, or the period ends."),
+    ('CF, CA',
+     "Shot attempts for and against (Corsi) at 5v5 while every member of the unit was on the ice: goals, shots on goal, missed shots, and blocked shots, at situation 1551 only."),
+    ('CF%',
+     "CF divided by CF + CA: the unit's share of the shot attempts while it was on the ice. 50% is even; blank when there were none."),
+    ('CF/60, CA/60',
+     'CF and CA per 60 minutes of time together. Blank under 2:00 together, where a single attempt moves the rate too far.'),
 ]
 
 GOALIES = [
@@ -112,6 +122,10 @@ COLUMN_TERMS = {
     "5v5 GA": "5v5 GF, GA, GD",
     "5v5 GD": "5v5 GF, GA, GD",
     "Line": "Line / Pair",
+    "CF": "CF, CA",
+    "CA": "CF, CA",
+    "CF/60": "CF/60, CA/60",
+    "CA/60": "CF/60, CA/60",
 }
 
 _DEFINITIONS = dict(SKATERS + TEAMS_AND_GAMES + GOALIES)
