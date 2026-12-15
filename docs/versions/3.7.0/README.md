@@ -13,6 +13,8 @@ Rulings: D176 (this milestone goes ahead of the corrections re-check), D177 (the
 Filled in as the work lands.
 
 - **Step 1, the unit finder.** `units_for_game` in `pipeline/build_dbs/build_league_db.py`, with `MIN_UNIT_STINT = 20` and `pipeline/build_dbs/tests/test_units_5v5.py`, one test per rule. Not called by the build.
+- **Step 2, measured (2026-12-15).** Over 2025-26 (1,312 games), the finder keeps 60,990 units: 13.9 forward trios and 9.3 pairs per team-game, as measured on 2026-12-13. No unit has more attempts for or against than any of its members' `onice_5v5` counts; the 9 apparent exceptions are units with no attempts whose member has no `onice_5v5` row, since that table leaves out players with none. The first version took 33 seconds for the season on the laptop; working out each lineup's units once, since most seconds repeat the last, brought it to 14 seconds, with identical output on a sample of 132 games.
+- **Step 3, in the build.** `build_onice_5v5_table` writes `units_5v5` in the same pass over each game, with positions and teams from `competition`, and an empty table with the right columns when no game has a timeline. Two tests in `test_units_5v5.py`. On a scratch copy of 2026 (535 games), the full build took 110 seconds with units and 103 without, so about 45 seconds more on mininet now and about 2 minutes at the season's end; `league.db` grew from 3.4 to 4.4 MB with 25,103 units, and passes `verify_runtime_data.py`. This changes the daily build from the next 05:00 run.
 
 ## Design
 
