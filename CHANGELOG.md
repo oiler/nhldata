@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-15
+### Added
+- A Plays page, `/plays`: pick a game and see every event in order, with the
+  skaters and goalie each team had on the ice at that second, the players
+  involved, and the running score. Filter by strength (5v5 or not) and by event
+  (goals, shot attempts, penalties, hits, faceoffs). `/plays?game=<id>` opens a
+  game directly.
+- Public play files. Each morning mininet publishes, per season from 2023-24,
+  the play-by-play, second-by-second on-ice timelines, and game rosters as
+  Parquet files to a public bucket, `https://nhl-play-data.t3.tigrisblob.io`.
+  The Plays page reads them in your browser, one game at a time; anyone can
+  query them with DuckDB or similar. The bucket's `README.md` describes every
+  column. The NHL's raw game data isn't republished.
+
 ## [3.5.0] - 2026-12-14
 ### Added
 - The live site updates itself. After each successful daily run, mininet checks

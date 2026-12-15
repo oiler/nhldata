@@ -11,7 +11,7 @@ The project is past its first release: `docs/history.md` lists the releases thro
 
 ### Keep the live site current, and publish the play data
 
-mininet publishes data to Fly's object storage (Tigris) after each daily run, and the live site and a play-by-play viewer read it from there. Since v3.5.0 (2026-12-14) the site's own data does this, so `app.nhldata.org` updates each morning without a deploy; the play files and their viewer are next.
+mininet publishes data to Fly's object storage (Tigris) after each daily run, and the live site and a play-by-play viewer read it from there. Since v3.5.0 (2026-12-14) the site's own data does this, so `app.nhldata.org` updates each morning without a deploy; since v3.6.0 (2026-12-15) the public play files and the `/plays` viewer do too. The play table on the game page is next.
 
 - **Decided:**
   - D109 (2026-11-28): play data goes to Tigris as one Parquet file per season, read in the visitor's browser by a separate viewer and by the game page. D108, which would have shipped play CSVs in the image, is withdrawn.
@@ -22,7 +22,7 @@ mininet publishes data to Fly's object storage (Tigris) after each daily run, an
   - D167 to D173 (2026-12-14): part 2's design rulings. Timelines ship beside the plays, a per-game roster file names the players, the viewer is an app page that reads a public organization bucket (`nhl-play-data`) in the browser with hyparquet, the NHL's raw play log isn't republished, and mininet writes Parquet with fastparquet, with skaters as text (D174, which replaces D172 because DuckDB can't run on mininet's CPU). `docs/versions/3.6.0/README.md`.
 - **Parts, each released on its own:**
   1. Done: v3.5.0, shipped 2026-12-14. The site's data files: a publish step on mininet, and the app's download and swap. `docs/versions/3.5.0/README.md`.
-  2. The per-season play files, published the same way, and the separate viewer.
+  2. Done: v3.6.0, shipped 2026-12-15. The per-season play files, published the same way, and the `/plays` viewer. `docs/versions/3.6.0/README.md`.
   3. The play table on the game page.
 - **Constraints carried over:**
   - A dataless or partial data set must never be served. Today the sync script and the Dockerfile `RUN` guard enforce that for the image; the publish step and the app's download need the same checks, and the image keeps a baked copy so the app starts when storage can't be reached.

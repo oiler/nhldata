@@ -6,11 +6,10 @@ Part 2 of the `ROADMAP.md` milestone "Keep the live site current, and publish th
 
 Rulings: D174 (fastparquet writes the files, skaters as text; replaces D172), D109 (play data as one Parquet file per season in a public bucket, read in the browser), D129 (mininet uploads), D130 (a public bucket for the play files), D128 (code deploys stay manual), D76 (mininet is the only writer of season data), and D138 (a new package joins `uv.lock` in the commit that wires it into the service). D167 to D173 (2026-12-14): timelines ship, the columns and roster file, the viewer as an app page, the public bucket, no raw play log, the Parquet writer, and the browser's reader.
 
-**Status:** design. oiler accepted D167 to D173 on 2026-12-14; waiting for oiler's sign-off on the design before any code.
+**Status:** shipped 2026-12-15. Designed and built 2026-12-14 from the design oiler signed off that day; every human test passed. Part 3, the play table on the game page, is a later release.
 
 ## What the release changes
 
-Filled in as the work lands.
 
 - **Step 1, the build.** `pipeline/play_files.py` and `pipeline/tests/test_play_files.py`; not wired into anything. `duckdb==2.0.1` is installed on the laptop and in CI's install line (`.github/workflows/tests.yml`), and not in `pyproject.toml` until step 6 (D172). Changes from the design, found while building:
   - The flattened plays carry `details.typeCode`, the penalty's severity (`MIN`, `MAJ`), which is a different field from the top-level `typeCode`. It ships as `penalty_severity`.
@@ -208,11 +207,12 @@ Record each result under "Results."
 - **3. The page against the live bucket (passed, 2026-12-14, local).** See step 5 under "What the release changes."
 - **5. Deploy (2026-12-14).** oiler approved; Fly release v44, built with `--no-cache` after a fresh mirror and sync. `app.nhldata.org/plays` sends the CSP with the bucket in `connect-src`. Headless Chrome on the live site: game 2026020427 loads 307 events in 7 requests (424 KB), the first goal shows Evans with the ten skaters and both goalies, and the only console error is the existing Bootstrap stylesheet. Firefox, Safari, and the phone are oiler's checks.
 - **5 and 6, browsers and a goal (passed, 2026-12-14).** oiler opened `/plays?game=2026020427` in Firefox, Safari on the Mac, and on the phone, and checked a goal against the NHL's game center: all as expected.
+- **7. The next morning, with no deploy (passed, 2026-12-15).** The 05:00 run published play set `20261215T104134Z` at 05:41: 2026 rebuilt with 535 games, and 2023 to 2025 copied from the previous set, each file answering at the public address. On the live site, the season bar read "Games through Dec 14, 2026", `/plays` listed the four Dec 14 games first, and VAN at SJS loaded 264 events. The latest Fly release was still v44.
 
 ## Close-out
 
-- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
-- [ ] The version added to `CHANGELOG.md`
-- [ ] The milestone's row and log entry added to `docs/history.md`
-- [ ] Part 2 marked done in the `ROADMAP.md` milestone, which stays open for part 3
-- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
+- [x] Every file in this folder listed under "This folder" (the folder holds only this README), and the human test recorded under "Results"
+- [x] The version added to `CHANGELOG.md`
+- [x] The milestone's row and log entry added to `docs/history.md`
+- [x] Part 2 marked done in the `ROADMAP.md` milestone, which stays open for part 3
+- [x] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
