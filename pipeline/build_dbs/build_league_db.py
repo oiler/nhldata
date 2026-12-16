@@ -60,6 +60,9 @@ def build_competition_table(conn):
         return
     out = pd.concat(frames, ignore_index=True)
     out.to_sql("competition", conn, if_exists="replace", index=False)
+    # The elite steps update this table one player-game at a time; without an
+    # index each update scans every row.
+    conn.execute("CREATE INDEX idx_competition_game_player ON competition (gameId, playerId)")
     print(f"  competition: {len(out)} rows from {len(frames)} games")
 
 

@@ -1316,3 +1316,18 @@ def test_recover_missing_players_carries_birth_date(tmp_path, monkeypatch):
     _recover_missing_players(conn)
     row = conn.execute("SELECT birthDate FROM players WHERE playerId = 99999").fetchone()
     assert row == ("2004-02-29",)
+
+
+def test_competition_updates_by_game_and_player_use_an_index(tmp_path, monkeypatch):
+    """Without one, each of the build's per-player updates scans the whole table,
+    and the daily build grows with the square of the season (v3.7.0)."""
+    from pipeline.build_dbs import build_league_db as bl
+
+    pd.DataFrame([{"gameId": 1, "playerId": 2, "pct_vs_top_fwd": 0.0}]).to_csv(tmp_path / "1.csv", index=False)
+    monkeypatch.setattr(bl, "COMPETITION_DIR", str(tmp_path))
+    conn = sqlite3.connect(":memory:")
+    bl.build_competition_table(conn)
+    plan = conn.execute(
+        "EXPLAIN QUERY PLAN UPDATE competition SET pct_vs_top_fwd = 0 WHERE gameId = 1 AND playerId = 2"
+    ).fetchall()
+    assert "USING INDEX" in plan[0][-1], plan

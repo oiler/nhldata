@@ -102,8 +102,8 @@ Each step is one commit on `master` with the full test suite passing. mininet pu
   - **1 (passed).** The 05:00 run built and published `units_5v5`: 25,596 units over all 546 games. File times put the `league.db` build at about 7.5 minutes (05:38:37 to 05:46:14).
   - **2 (passed).** The live page for 2026020427 shows both teams' sections with no errors. EDM's top trio is Draisaitl, McDavid, and Podkolzin, 17:24 together.
   - **3 (passed).** Counted separately from the public play files with DuckDB, that trio has 1,044 seconds together (17:24), 16 attempts for, and 10 against, the same as the page.
-- **Found:** a trial rebuild of 2025-26 in a scratch folder on the laptop added `units_5v5` (60,990 units) and left every other table the same, except 7 `competition` rows that differ by 0.0001 in `pct_vs_top_fwd`, consistent with the Python 3.11 to 3.12 rounding noted in v3.3.0. It took 583 seconds, against 110 for 2026 at 535 games, so the build grows faster than the number of games. Scaled from mininet's 7.5 minutes, a full season could take about 40 minutes there, past the daily run's 30-minute limit. `BACKLOG.md` has the item.
-- **Changed:** Nothing.
+- **Found:** a trial rebuild of 2025-26 in a scratch folder on the laptop added `units_5v5` (60,990 units) and left every other table the same, except 7 `competition` rows that differ by 0.0001 in `pct_vs_top_fwd`, consistent with the Python 3.11 to 3.12 rounding noted in v3.3.0. It took 583 seconds, against 110 for 2026 at 535 games, so the build grows faster than the number of games. Scaled from mininet's 7.5 minutes, a full season could take about 40 minutes there, past the daily run's 30-minute limit.
+- **Changed:** `build_competition_table` adds an index on `competition (gameId, playerId)`, approved by oiler. The elite steps update that table one player-game at a time, and each update scanned every row. The same 2025-26 rebuild now takes 97 seconds instead of 583, with every table identical, so a full season should take under 10 minutes on mininet. A test checks that the updates use the index.
 
 ## Close-out
 
