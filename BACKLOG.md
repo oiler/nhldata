@@ -21,6 +21,12 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 - Either serve the Bootstrap CSS from `assets/` or drop it after checking which `dbc` components rely on it. Don't widen the CSP to a CDN.
 - Found while testing `/plays` with the production headers (2026-12-14). Pre-existing.
 
+### The `league.db` build could outgrow its 30-minute limit this season
+
+- On the laptop, 2026 at 535 games builds in 110 seconds and all 1,312 games of 2025-26 in 583. mininet took about 7.5 minutes at 546 games, so a full season there could take about 40, past the 1800-second limit in `pipeline/orchestrator/tools/build.py`. At that growth it crosses the limit around 1,100 games, in March. A build stopped partway leaves a broken `league.db`, as from 2026-12-11 to 12-13.
+- **Known cause of part of it:** the four `UPDATE competition ... WHERE gameId = ? AND playerId = ?` passes scan the whole table for every row. Measured on 2025-26: about 165 seconds without an index, under a second with one on `(gameId, playerId)`. The rest of the growth isn't explained yet; profile it.
+- Found during v3.7.0 (2026-12-16).
+
 ### Trim the empty overtime seconds from timelines
 
 - After an overtime winner, the timeline keeps counting to 5:00 with situation code `0000`, including the goal's own second. `docs/data-limitations.md` has the detail.

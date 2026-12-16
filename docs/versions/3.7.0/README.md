@@ -95,6 +95,16 @@ Each step is one commit on `master` with the full test suite passing. mininet pu
 - **Run by:** Claude, with oiler's approval.
 - **Result:** Deployed as Fly release v46, built with `--no-cache`. The live game page for 2026020427 shows its four player tables with no errors, and no lines-and-pairs section yet, as designed: the published `league.db` was built before `units_5v5` existed. The section should appear after the next 05:00 run publishes a `league.db` with the table.
 
+### Human test, 2026-12-16
+
+- **Run by:** Claude, steps 1 to 3. Step 4, the phone, is oiler's.
+- **Result:**
+  - **1 (passed).** The 05:00 run built and published `units_5v5`: 25,596 units over all 546 games. File times put the `league.db` build at about 7.5 minutes (05:38:37 to 05:46:14).
+  - **2 (passed).** The live page for 2026020427 shows both teams' sections with no errors. EDM's top trio is Draisaitl, McDavid, and Podkolzin, 17:24 together.
+  - **3 (passed).** Counted separately from the public play files with DuckDB, that trio has 1,044 seconds together (17:24), 16 attempts for, and 10 against, the same as the page.
+- **Found:** a trial rebuild of 2025-26 in a scratch folder on the laptop added `units_5v5` (60,990 units) and left every other table the same, except 7 `competition` rows that differ by 0.0001 in `pct_vs_top_fwd`, consistent with the Python 3.11 to 3.12 rounding noted in v3.3.0. It took 583 seconds, against 110 for 2026 at 535 games, so the build grows faster than the number of games. Scaled from mininet's 7.5 minutes, a full season could take about 40 minutes there, past the daily run's 30-minute limit. `BACKLOG.md` has the item.
+- **Changed:** Nothing.
+
 ## Close-out
 
 - [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
