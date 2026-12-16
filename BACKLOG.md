@@ -21,6 +21,19 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 - Either serve the Bootstrap CSS from `assets/` or drop it after checking which `dbc` components rely on it. Don't widen the CSP to a CDN.
 - Found while testing `/plays` with the production headers (2026-12-14). Pre-existing.
 
+### Detect a skater playing out of position in a game
+
+oiler raised this on 2026-12-16: Victor Hedman (TBL), a defenseman, has been playing forward. Positions come from each game's NHL roster (`build_lookups` in `compute_competition.py`), which still lists him as `D`.
+
+- **The signal:** the share of a listed defenseman's `1551` time with two or more other listed defensemen on his side. For a listed forward, the share with one or no listed defensemen. Measured on the mirror for every skater-game with at least 5:00 at 5v5.
+- **Hedman:** 0 to 3% through 2026-12-10, apart from 23% on 2026-11-08, then 98 to 100% on 2026-12-12, 12-13, and 12-15. TBL dressed 11 F and 7 D in those games, but also in most of his games on defense, so the dressed count doesn't show it.
+- **Across the league:** 98.7% or more of listed defensemen's games each season are under 10%. At 90% or more: 6 games in 2026-27 (Hedman 3, Tyrel Bauer of WPG 3), and 24 in 2025-26, mostly Ian Moore of ANA, who has 21 games over 50%. The reverse, a listed forward playing defense, shows up once: Sam Lafferty of CHI on 2026-04-11.
+- **Faceoff starts:** oiler's idea was to look at who starts after stoppages other than icings, when the coach picks freely. For Hedman it gives the same answer in all 28 games. All of 5v5 time is simpler and has more data, so use starts as a check for games in between.
+- **Teammates look odd too:** on 2026-12-12, McDonagh (71%) and Cernak (65%) passed 50% only because Hedman was on the ice with them. Reclassify the highest share first and recompute, or set the cutoff near 80 to 90%.
+- **What's wrong today in such a game:** on 2026-12-15 `units_5v5` gives Hedman six defense pairs and no forward trio, and leaves out the lines he played on. His line number is pair 4. The same listed position feeds quality of competition, deployment score, and the elite models.
+- **Likely fix:** set the position per game where `compute_competition.py` reads it, so everything downstream follows, and show on the page that he played forward. Then rescore the affected games.
+- **Questions for the design:** the cutoff; what a minimum of 5v5 time should be; how a season view should treat a player with games at both positions.
+
 ### Trim the empty overtime seconds from timelines
 
 - After an overtime winner, the timeline keeps counting to 5:00 with situation code `0000`, including the goal's own second. `docs/data-limitations.md` has the detail.
