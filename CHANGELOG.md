@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.7.0] - 2026-12-16
+### Added
+- Each game page lists every 5v5 forward trio and defense pair that played
+  together, for 2025-26 and 2026-27: time together, number of stretches, shot
+  attempts for and against (CF, CA), CF%, and both per 60 minutes. A unit
+  appears when it played at least 20 seconds together in one stretch.
+- Glossary entries for the new columns.
+
+### Changed
+- The `league.db` build is about six times faster for a full season, so the
+  daily run stays inside its time limit as the season grows.
+
+### Known issues
+- A skater playing out of position is counted at his listed position, so his
+  lines and pairs in those games are wrong.
+
 ## [3.6.1] - 2026-12-15
 ### Added
 - Each game page links to its plays: "Plays" under the score opens `/plays`

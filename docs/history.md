@@ -22,6 +22,7 @@ Finished milestones, and a dated log of what happened along the way. `ROADMAP.md
 | The live site updates itself (part 1 of "Keep the live site current, and publish the play data") | 3.5.0 | 2026-12-14 | `docs/versions/3.5.0/` |
 | The play files and their viewer (part 2) | 3.6.0 | 2026-12-15 | `docs/versions/3.6.0/` |
 | The game page links to its plays | 3.6.1 | 2026-12-15 | `docs/versions/3.6.1/` |
+| Lines and pairs in a game | 3.7.0 | 2026-12-16 | `docs/versions/3.7.0/` |
 
 Work from January to June 2026 predates version tags: the timeline generator, the fetcher, the competition score, the browser app, the orchestrator, the elite models, deployment metrics, Edge bursts, the Fly.io deploy, and the frontend redesign. Its designs and plans are in `docs/plans/`, named by date.
 
@@ -59,3 +60,4 @@ The goalie evaluation research (phases P0 to P6, the freeze-value study, and the
 - 2026-12-15: v3.6.0, the play files and their viewer. mininet publishes each season's plays, timelines, and rosters as Parquet to a public bucket after each run, and `/plays` reads one game at a time in the browser. The first hand publish crashed on mininet: DuckDB, pyarrow, and Polars all need SSE4.2, which its Core 2 Duo lacks, so fastparquet writes the files, with skaters as text (D174, replacing D172). The first unattended play publish ran on 2026-12-15.
 - 2026-12-15: v3.6.1, each game page links to `/plays` for that game, a first step before part 3's play table. Deployed as Fly v45.
 - 2026-12-15: the milestone "Keep the live site current, and publish the play data" closed with parts 1 (v3.5.0) and 2 (v3.6.0). Part 3, a play table on the game page, isn't built (D175); v3.6.1's link to `/plays` covers it.
+- 2026-12-16: v3.7.0, lines and pairs in a game. `league.db` gains `units_5v5`, built in the daily run, and each game page lists its 5v5 trios and pairs with time together and shot attempts (Fly v46). A trial rebuild of 2025-26 showed the build growing with the square of the season; an index on `competition` cut it from 583 to 97 seconds. oiler rebuilt 2025-26 on mininet the same day.

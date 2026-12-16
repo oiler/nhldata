@@ -2,19 +2,12 @@
 
 Planned work, in order. When a milestone finishes, it moves to `docs/history.md`.
 
-The project is past its first release: `docs/history.md` lists the releases through v3.6.1. This file holds only the work that's planned next.
+The project is past its first release: `docs/history.md` lists the releases through v3.7.0. This file holds only the work that's planned next.
 
-- **Current milestone:** Lines and pairs in a game (D176, 2026-12-15), then the corrections re-check.
+- **Current milestone:** Re-check recent games for corrections.
 - **Order:** set by oiler on 2026-11-17 (Decision Queue D37 and D40). The season toggle ships on the current code layout, the code restructure follows as its own release, and the daily pipeline moves machines after that. The Dependabot fix, added at high priority on 2026-11-17, was folded into v3.1.0 the same day.
 
 ## Milestones
-
-### Lines and pairs in a game
-
-For each game, every 5v5 forward trio and defense pair that played together, with time together and shot attempts for and against, on the game page. v3.7.0; `docs/versions/3.7.0/README.md` is the design.
-
-- **Decided:** D176 (2026-12-15) puts it ahead of the corrections re-check; D177 (2026-12-15) is the design.
-- **Depends on:** nothing.
 
 ### Re-check recent games for corrections
 

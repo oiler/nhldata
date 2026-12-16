@@ -6,7 +6,7 @@ Everything not promised yet. An item gains authority only when it moves into `RO
 
 ### Lines and pairs: what comes after v3.7.0
 
-- v3.7.0 ("Lines and pairs in a game" in `ROADMAP.md`) takes the two 2026-12-13 items on every 5v5 line and pairing in a game and their shot attempts. Left for later: a season view of a team's most-used units, and goals or expected goals per unit.
+- v3.7.0 (`docs/versions/3.7.0/`) took the two 2026-12-13 items on every 5v5 line and pairing in a game and their shot attempts. Left for later: a season view of a team's most-used units, and goals or expected goals per unit.
 
 ### Add SECURITY.md (soon)
 

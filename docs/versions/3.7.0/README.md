@@ -6,11 +6,9 @@ A new `ROADMAP.md` milestone, "Lines and pairs in a game," ahead of the correcti
 
 Rulings: D176 (this milestone goes ahead of the corrections re-check), D177 (the design below, agreed in chat on 2026-12-15), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data).
 
-**Status:** building. oiler gave the go on 2026-12-15.
+**Status:** shipped 2026-12-16. Built 2026-12-15 and 12-16 from the design agreed on 2026-12-15. oiler's check on the phone is still to come.
 
 ## What the release changes
-
-Filled in as the work lands.
 
 - **Step 1, the unit finder.** `units_for_game` in `pipeline/build_dbs/build_league_db.py`, with `MIN_UNIT_STINT = 20` and `pipeline/build_dbs/tests/test_units_5v5.py`, one test per rule. Not called by the build.
 - **Step 2, measured (2026-12-15).** Over 2025-26 (1,312 games), the finder keeps 60,990 units: 13.9 forward trios and 9.3 pairs per team-game, as measured on 2026-12-13. No unit has more attempts for or against than any of its members' `onice_5v5` counts; the 9 apparent exceptions are units with no attempts whose member has no `onice_5v5` row, since that table leaves out players with none. The first version took 33 seconds for the season on the laptop; working out each lineup's units once, since most seconds repeat the last, brought it to 14 seconds, with identical output on a sample of 132 games.
@@ -105,10 +103,17 @@ Each step is one commit on `master` with the full test suite passing. mininet pu
 - **Found:** a trial rebuild of 2025-26 in a scratch folder on the laptop added `units_5v5` (60,990 units) and left every other table the same, except 7 `competition` rows that differ by 0.0001 in `pct_vs_top_fwd`, consistent with the Python 3.11 to 3.12 rounding noted in v3.3.0. It took 583 seconds, against 110 for 2026 at 535 games, so the build grows faster than the number of games. Scaled from mininet's 7.5 minutes, a full season could take about 40 minutes there, past the daily run's 30-minute limit.
 - **Changed:** `build_competition_table` adds an index on `competition (gameId, playerId)`, approved by oiler. The elite steps update that table one player-game at a time, and each update scanned every row. The same 2025-26 rebuild now takes 97 seconds instead of 583, with every table identical, so a full season should take under 10 minutes on mininet. A test checks that the updates use the index.
 
+### Step 5, the 2025-26 rebuild, 2026-12-16
+
+- **Run by:** oiler, on mininet, with `build_league_db.py 2025` and then `publish_data.py`.
+- **Result:** Passed. `units_5v5` has 60,990 units over 1,312 games, the same as the trial build, and set `20261216T144903Z` published. On the live page for 2025021311 (VAN at EDM), the top trio and pair of each team match the trial build in minutes together, stretches, CF, and CA. At 390 pixels, in headless Chrome, the page doesn't scroll sideways.
+- **Open:** human test step 4, on oiler's phone.
+- **Known gap:** a skater playing out of position, such as Victor Hedman at forward since 2026-12-12, is still counted at his listed position, so his units in those games are wrong. `BACKLOG.md`, "Detect a skater playing out of position in a game."
+
 ## Close-out
 
-- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
-- [ ] The version added to `CHANGELOG.md`
-- [ ] The milestone's row and log entry added to `docs/history.md`
-- [ ] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
-- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
+- [x] Every file in this folder listed under "This folder" (the folder holds only this README), and the human test recorded under "Results"
+- [x] The version added to `CHANGELOG.md`
+- [x] The milestone's row and log entry added to `docs/history.md`
+- [x] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
+- [x] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
