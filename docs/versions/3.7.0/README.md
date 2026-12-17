@@ -6,7 +6,7 @@ A new `ROADMAP.md` milestone, "Lines and pairs in a game," ahead of the correcti
 
 Rulings: D176 (this milestone goes ahead of the corrections re-check), D177 (the design below, agreed in chat on 2026-12-15), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data).
 
-**Status:** shipped 2026-12-16. Built 2026-12-15 and 12-16 from the design agreed on 2026-12-15. oiler's check on the phone is still to come.
+**Status:** shipped 2026-12-16. Built 2026-12-15 and 12-16 from the design agreed on 2026-12-15. oiler folded the phone check (human test step 4) into a later front-end overhaul (D178).
 
 ## What the release changes
 
@@ -107,7 +107,7 @@ Each step is one commit on `master` with the full test suite passing. mininet pu
 
 - **Run by:** oiler, on mininet, with `build_league_db.py 2025` and then `publish_data.py`.
 - **Result:** Passed. `units_5v5` has 60,990 units over 1,312 games, the same as the trial build, and set `20261216T144903Z` published. On the live page for 2025021311 (VAN at EDM), the top trio and pair of each team match the trial build in minutes together, stretches, CF, and CA. At 390 pixels, in headless Chrome, the page doesn't scroll sideways.
-- **Open:** human test step 4, on oiler's phone.
+- **Step 4, the phone:** not run. oiler folded it into a later front-end overhaul on 2026-12-17 (D178).
 - **Known gap:** a skater playing out of position, such as Victor Hedman at forward since 2026-12-12, is still counted at his listed position, so his units in those games are wrong. `BACKLOG.md`, "Detect a skater playing out of position in a game."
 
 ## Close-out

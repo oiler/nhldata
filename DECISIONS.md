@@ -185,3 +185,8 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 
 - **Ruling:** For each game, every 5v5 forward trio and defense pair that played at least one unbroken 20-second `1551` stretch together, stored in a new `league.db` table, `units_5v5`, built in the same pass as `onice_5v5`. Seconds with four forwards or three defensemen credit every trio or pair within them. Each unit carries its time together, stretches, longest stretch, and 5v5 shot attempts for and against while every member was on the ice. The game page shows them per team with CF%, and CF/60 and CA/60 left blank under 2:00 together. `docs/versions/3.7.0/README.md` is the design.
 - **Why:** A minimum unbroken stretch separates real units from line-change noise better than a total-time minimum (measured 2026-12-13). Building next to `onice_5v5` keeps unit and player numbers consistent, and `league.db` reaches the site without a deploy.
+
+### D178 (2026-12-17): The corrections re-check stays next
+
+- **Ruling:** "Re-check recent games for corrections" is the next milestone. Detecting a skater playing out of position stays in `BACKLOG.md`. oiler's phone review of the new game-page tables folds into a later front-end overhaul, so v3.7.0 closes without it.
+- **Why:** oiler's call on 2026-12-17.

@@ -21,6 +21,10 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 - Either serve the Bootstrap CSS from `assets/` or drop it after checking which `dbc` components rely on it. Don't widen the CSP to a CDN.
 - Found while testing `/plays` with the production headers (2026-12-14). Pre-existing.
 
+### A front-end overhaul
+
+- oiler plans one, and will fold in a phone review of the pages, starting with v3.7.0's lines-and-pairs tables on the game page (D178, 2026-12-17). Related items: the CSP blocking the Bootstrap stylesheet, and `/plays` following a game's season.
+
 ### Detect a skater playing out of position in a game
 
 oiler raised this on 2026-12-16: Victor Hedman (TBL), a defenseman, has been playing forward. Positions come from each game's NHL roster (`build_lookups` in `compute_competition.py`), which still lists him as `D`.
