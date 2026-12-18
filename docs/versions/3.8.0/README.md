@@ -2,6 +2,8 @@
 
 **Created:** 2026-12-17 15:08
 
+**Last modified:** 2026-12-18 10:38
+
 The `ROADMAP.md` milestone "Re-check recent games for corrections," next per D178. A second timer on mininet fetches each recent game again, compares it with what it saw before, and logs which games the NHL changed. This release measures only: it changes no raw file, no derived file, and nothing the 05:00 run or the site reads (D82).
 
 Rulings: D82 (the first version stores checksums, re-fetches on a second timer, and logs changes before anything is rebuilt), D76 (mininet is the only writer of season data), D128 (new data reaches the site through the publish step, not a deploy), and D178 (this milestone is next). D181 to D185 settle the open questions in "Design"; until they're answered, the design shows the recommendation for each.
@@ -50,7 +52,7 @@ What it means for the project's numbers:
   - 16:00 is about 10 hours after the 05:00 run's latest finish (06:10 on 2026-12-17), and clear of the 04:00 restart and the 06:00 updates. Games played that day aren't stored yet, so an afternoon game in progress is never fetched.
   - 7 days covers the measured window with room for the tail, at about 100 games a day. Each run records the day each change appeared, so after three weeks the window can shrink to what the log shows.
   - Requests: about 100 games × 2 API feeds and 2 shift reports. With the daily run's delays (9 seconds between API requests, 5 between shift reports), about 45 minutes a day.
-- **Alternative: 03:00, just before the 05:00 run.** A later version could then hand changed games straight to that morning's rebuild. It runs into the 04:00 restart on a slow day, and fetches only 22 to 26 hours after a game, inside the window where changes are still arriving.
+- **Alternative: 03:00, just before the 05:00 run.** A later version could then hand changed games straight to that morning's rebuild. But a run of about 45 minutes ends close to the 04:00 restart, and a slow one would run into it. Later days in the window catch late changes either way.
 - **Which games.** Each stored play-by-play file's `gameDate`, no API call: every game whose date is within the window, as of the run's start. A game with no stored files isn't re-checked; the daily run hasn't fetched it.
 - **No overlap with the daily run.** The service skips its run when `nhl-pipeline.service` is active (`ExecCondition`). The re-check writes only its own folder, so a daily run that starts while it's running is unaffected.
 
@@ -68,7 +70,7 @@ What it means for the project's numbers:
   - The boxscore feeds the flattened boxscores, the `games` table, and the timeline's player mapping. 5 of the 231 games changed only in it.
   - Shifts feed the timelines. They changed in 1 of 70 games, and they're what time on ice is built from.
   - Landing (`meta/`) is read only by the file checks (`gamecheck.py`, `validate.py`), never by a derived file.
-- **Alternative: play-by-play only**, as D82 states it. About a fifth of the requests, and it misses shift and boxscore-only changes.
+- **Alternative: play-by-play only**, as D82 states it. A quarter of the requests, and it misses shift and boxscore-only changes.
 
 ### Where results live, and how oiler sees them (D184)
 
@@ -76,7 +78,7 @@ All under `data/<season>/recheck/` on mininet, so the mirror brings them to the 
 
 - **`checksums.json`**: for each game and feed, the checksum last seen, when it was first stored, when it was last checked, and the dates it changed. The first run takes its baseline from the stored raw files. A later run compares with the last seen checksum, not the raw file, so a change is logged once.
 - **`changes.jsonl`**: one line per change: run date, game, game date, feed, old and new checksums, days since the game, and the summary from "What counts as a change." Append-only.
-- **`copies/<game>/<feed>-<run date>.json`**: the changed copy, as fetched. It lets anyone diff a change, and a later version rebuild from it. About 200 KB a changed play-by-play, about 30 MB over a season.
+- **`copies/<game>/<feed>-<run date>.json`**: the changed copy, as fetched. It lets anyone diff a change, and a later version rebuild from it. A stored play-by-play averages 198 KB and a boxscore 24 KB, so if 68% of a season's 1,312 games change once, the copies take roughly 150 to 200 MB, depending on formatting, and more when a game changes again.
 - **`logs/recheck/<date>.md`** under the season folder: the run log: games checked, games changed by feed, and one line per change. A separate folder, so `mirror-data.sh`'s check for today's daily log doesn't read it.
 - **How oiler sees them:**
   - `./pipeline/mirror-data.sh` prints the latest re-check's summary, such as "Re-check 2026-12-18: 98 games checked, 31 changed (plays 29, boxscores 22, shifts 1)."
