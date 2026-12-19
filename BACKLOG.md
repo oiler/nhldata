@@ -29,6 +29,16 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 
 - oiler plans one, and will fold in a phone review of the pages, starting with v3.7.0's lines-and-pairs tables on the game page (D178, 2026-12-17). Related items: the CSP blocking the Bootstrap stylesheet, and `/plays` following a game's season.
 
+### Browser changes oiler asked for on 2026-12-19
+
+- **Page title tags:** each page's `<title>` reads "NHL Data - 5v5 - Home," where "Home" is that page's title.
+- **Nav order:** Home, Games, Teams, Skaters, Goalies, Plays, Notes. `_nav_links` in `browser/app.py` builds both the header row and the phone menu.
+- **Home page text:** one `h2`, "NHL Data - 5v5 stats for every NHL game," replaces the "NHL Data" heading and the paragraph under it, including "Showing 2026-27."
+- **Home page leaders:** remove wPPI+, and show tTOI% leaders for forwards and for defensemen instead.
+- **Stat glossary:** collapsed by default, and opens when clicked. The skaters page's "Jump to glossary" link has to open it too.
+- **Team page, game log:** the date, such as 2026-09-29, also links to the game page, as "View" does now.
+- **Game page, player tables:** each player's name in the upper section links to the player page, as names in "5v5 lines and pairs" already do.
+
 ### Detect a skater playing out of position in a game
 
 oiler raised this on 2026-12-16: Victor Hedman (TBL), a defenseman, has been playing forward. Positions come from each game's NHL roster (`build_lookups` in `compute_competition.py`), which still lists him as `D`.
