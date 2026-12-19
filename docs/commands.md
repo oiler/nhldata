@@ -83,7 +83,7 @@ at a scratch copy instead.
 ### Re-check recent games for corrections
 
 ```bash
-# On mininet. A timer runs this at 16:00 every day (about 45 minutes)
+# On mininet. A timer runs this at 16:00 every day (26 minutes for 53 games)
 systemctl --user start --no-block nhl-recheck.service
 journalctl --user -u nhl-recheck.service
 # On the laptop, against a scratch copy of the data, a shorter window

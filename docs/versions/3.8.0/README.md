@@ -2,13 +2,13 @@
 
 **Created:** 2026-12-17 15:08
 
-**Last modified:** 2026-12-19 11:23
+**Last modified:** 2026-12-19 13:08
 
 The `ROADMAP.md` milestone "Re-check recent games for corrections," next per D178. A second timer on mininet fetches each recent game again, compares it with what it saw before, and logs which games the NHL changed. This release measures only: it changes no raw file, no derived file, and nothing the 05:00 run or the site reads (D82).
 
 Rulings: D82 (the first version stores checksums, re-fetches on a second timer, and logs changes before anything is rebuilt), D76 (mininet is the only writer of season data), D128 (new data reaches the site through the publish step, not a deploy), and D178 (this milestone is next). D181 to D185 settle the questions in "Design": oiler accepted every recommendation on 2026-12-19.
 
-**Status:** design signed off 2026-12-19. In build.
+**Status:** design signed off and built 2026-12-19. Running on mininet; the human test's step 4 is left.
 
 ## What the release changes
 
@@ -136,6 +136,18 @@ All under `data/<season>/recheck/` on mininet, so the mirror brings them to the 
 - **Result:** Passed. The first run checked the 15 games of 2026-12-15 and 2026-12-16, and logged 9 as changed (plays 9, boxscores 8, shifts 1), with no failed fetches. They're the same 9 games the 2026-12-17 measurement found changed. A second run over the 4 games of 2026-12-16 logged nothing, so a change is logged once. Every raw file's checksum was the same before and after both runs.
 - **Found:** The copies took 1.4 MB for the 9 games. The scratch copy came from the 2026-12-17 mirror, so none of these 15 games changed again in the two days after it.
 - **Changed:** Nothing. The systemd units haven't run yet; the human test covers them.
+
+### Human test, steps 1 to 3, 2026-12-19
+
+- **Run by:** oiler turned on the timer and started the first run on mininet. Claude checked the log and ran the mirror.
+- **Result:** Passed. The service ran from 11:47 to 12:13 and exited 0: "Re-check 2026-12-19: 53 games checked, 32 changed (plays 30, boxscores 25, shifts 4), 0 fetches failed." `nhl-recheck.timer` is next due at 16:00 and `nhl-pipeline.timer` at 05:00. No raw file was written during the run. `mirror-data.sh` printed the summary line and brought `recheck/` to the laptop.
+- **Found:**
+  - The 7-day window held 53 games, not the 100 the design estimated. The run took 26 minutes, about 30 seconds a game, not 45 minutes.
+  - Shift reports changed in 4 of 53 games, against 1 of 70 in the 2026-12-17 sample. Each one can change that game's timeline and time on ice.
+  - One change touched a goal or penalty: the bench minor in 2026020521, which the measurement had already found.
+  - The first run compares with the 05:00 fetch, so it shows that a game changed, not on which day. Later runs show the day.
+- **Changed:** The run time in `docs/commands.md`.
+- **Still to do:** step 4, the 05:00 run on 2026-12-20.
 
 ## Close-out
 
