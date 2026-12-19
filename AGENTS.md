@@ -34,6 +34,7 @@ NHL game data analytics: a data pipeline that turns public NHL API data into sec
   - `play_files.py`: writes one season's public play files, as Parquet: plays, second-by-second timelines, and game rosters (v3.6.0).
   - `publish_data.py`: uploads the site's data set to the private Tigris bucket after each successful daily run, as the service's `ExecStartPost`. It runs the deploy checks first and refuses a set with fewer games than the published one. With `--plays`, it publishes the play files to the public bucket instead (v3.6.0), with `play_bucket_README.md` as that bucket's README; the service runs that as a second `ExecStartPost`.
   - `mirror-data.sh`: run on the laptop. It pulls every season folder from mininet and pushes `data/generated/` back.
+  - `recheck.py`: fetches the last 7 days' games again and logs the ones the NHL changed, in `data/<season>/recheck/` (v3.8.0). It changes no raw or derived file. A second systemd timer on mininet starts it at 16:00 Eastern.
   - `paths.py`: the one place pipeline and research code find `data/`. `NHL_DATA_DIR` overrides it.
 - `research/<study>/`: a study's code beside its `docs/`. `research/goalies/` holds the goalie models; `research/shooters/` holds the off-wing scripts.
 - `data/`: raw and generated data, one folder per season. Gitignored. mininet holds the copy the pipeline writes, at `~/nhl-data/`; the laptop's `data/` is a mirror of it.
@@ -46,6 +47,7 @@ The code installs as one editable package (`pyproject.toml`), so code imports by
 - **Tests:** `python -m pytest -v`. Run it before finishing any change. CI runs `python -m pytest -q -m "not requires_data"`, because `data/` is gitignored.
 - **Daily pipeline:** it runs on mininet, an always-on Mac mini running Ubuntu, reached with `ssh mininet` over Tailscale. To start a run by hand there: `systemctl --user start nhl-pipeline.service`. To read its output: `journalctl --user -u nhl-pipeline.service`. The run log is `~/nhl-data/<season>/logs/<date>.md`.
 - **Rebuild a season from raw files:** on mininet, in `~/nhl` with the settings from `~/.config/nhl/pipeline.env` exported: `uv run python pipeline/orchestrator/sync_season.py <season>`.
+- **Corrections re-check:** `systemctl --user start --no-block nhl-recheck.service` on mininet, and `journalctl --user -u nhl-recheck.service` for its output. The log is `~/nhl-data/<season>/logs/recheck/<date>.md`.
 - **Mirror:** `./pipeline/mirror-data.sh` on the laptop, before a deploy or before reading current data.
 - **Publish data by hand:** on mininet, with the settings exported: `uv run --no-sync python pipeline/publish_data.py`. The daily run does this itself after each successful run, then publishes the play files with `--plays`; the live site picks up a new set within about 10 minutes of a request. `docs/commands.md` has the play forms.
 - **Deploy:** `./pipeline/mirror-data.sh`, then `./browser/sync-runtime-data.sh`, then `fly deploy`. A deploy ships code and the baked fallback copy of the data; new data reaches the site without one. Claude deploys only after oiler approves that deploy. Deploy locally only, never from CI.

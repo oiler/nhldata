@@ -1,0 +1,14 @@
+# Starts nhl-recheck.service every day. Install steps are in the service file.
+
+[Unit]
+Description=Re-check recent NHL games for corrections every afternoon
+
+[Timer]
+# 16:00 in the machine's time zone, America/New_York: hours after the 05:00
+# run, and clear of the 04:00 restart and the 06:00 updates (D181).
+OnCalendar=*-*-* 16:00:00
+# Run a missed start when the machine comes back.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -2,17 +2,15 @@
 
 **Created:** 2026-12-17 15:08
 
-**Last modified:** 2026-12-18 10:38
+**Last modified:** 2026-12-19 11:23
 
 The `ROADMAP.md` milestone "Re-check recent games for corrections," next per D178. A second timer on mininet fetches each recent game again, compares it with what it saw before, and logs which games the NHL changed. This release measures only: it changes no raw file, no derived file, and nothing the 05:00 run or the site reads (D82).
 
-Rulings: D82 (the first version stores checksums, re-fetches on a second timer, and logs changes before anything is rebuilt), D76 (mininet is the only writer of season data), D128 (new data reaches the site through the publish step, not a deploy), and D178 (this milestone is next). D181 to D185 settle the open questions in "Design"; until they're answered, the design shows the recommendation for each.
+Rulings: D82 (the first version stores checksums, re-fetches on a second timer, and logs changes before anything is rebuilt), D76 (mininet is the only writer of season data), D128 (new data reaches the site through the publish step, not a deploy), and D178 (this milestone is next). D181 to D185 settle the questions in "Design": oiler accepted every recommendation on 2026-12-19.
 
-**Status:** design, waiting for oiler's sign-off. No code yet.
+**Status:** design signed off 2026-12-19. In build.
 
 ## What the release changes
-
-Planned, pending D181 to D185:
 
 | Path | What it is |
 |---|---|
@@ -20,7 +18,7 @@ Planned, pending D181 to D185:
 | `pipeline/tests/test_recheck.py` | Tests of game selection, the canonical checksum, and the change summary, on synthetic JSON. |
 | `pipeline/orchestrator/systemd/nhl-recheck.service`, `nhl-recheck.timer` | The second timer and its service. |
 | `pipeline/mirror-data.sh` | Prints the latest re-check's summary line. |
-| `AGENTS.md`, `README.md`, `docs/commands.md`, `docs/data-limitations.md` | The new files, command, and the known gap, per "Keep the documents in sync." |
+| `AGENTS.md`, `README.md`, `docs/commands.md`, `docs/data-limitations.md`, `DECISIONS.md`, `ROADMAP.md`, `BACKLOG.md` | The new files, command, and the known gap, per "Keep the documents in sync." |
 
 ## Design
 
@@ -78,7 +76,7 @@ All under `data/<season>/recheck/` on mininet, so the mirror brings them to the 
 
 - **`checksums.json`**: for each game and feed, the checksum last seen, when it was first stored, when it was last checked, and the dates it changed. The first run takes its baseline from the stored raw files. A later run compares with the last seen checksum, not the raw file, so a change is logged once.
 - **`changes.jsonl`**: one line per change: run date, game, game date, feed, old and new checksums, days since the game, and the summary from "What counts as a change." Append-only.
-- **`copies/<game>/<feed>-<run date>.json`**: the changed copy, as fetched. It lets anyone diff a change, and a later version rebuild from it. A stored play-by-play averages 198 KB and a boxscore 24 KB, so if 68% of a season's 1,312 games change once, the copies take roughly 150 to 200 MB, depending on formatting, and more when a game changes again.
+- **`copies/<game>/<feed>-<run date>-<checksum>.json`**: the changed copy, as fetched. The first 12 characters of the checksum are in the name, so two changes on one day both stay, and the next run finds the version it saw last. It lets anyone diff a change, and a later version rebuild from it. A stored play-by-play averages 198 KB and a boxscore 24 KB, so if 68% of a season's 1,312 games change once, the copies take roughly 150 to 200 MB, depending on formatting, and more when a game changes again.
 - **`logs/recheck/<date>.md`** under the season folder: the run log: games checked, games changed by feed, and one line per change. A separate folder, so `mirror-data.sh`'s check for today's daily log doesn't read it.
 - **How oiler sees them:**
   - `./pipeline/mirror-data.sh` prints the latest re-check's summary, such as "Re-check 2026-12-18: 98 games checked, 31 changed (plays 29, boxscores 22, shifts 1)."
@@ -125,12 +123,19 @@ All under `data/<season>/recheck/` on mininet, so the mirror brings them to the 
    ```
 
    Check: two timers, `nhl-pipeline.timer` at 05:00 and `nhl-recheck.timer` at 16:00.
-2. Run it once by hand: `systemctl --user start nhl-recheck.service`, then `journalctl --user -u nhl-recheck.service -n 30`. Check: it exits 0, and `~/nhl-data/2026/recheck/checksums.json` and `~/nhl-data/2026/logs/recheck/<today>.md` exist.
+2. Run it once by hand: `systemctl --user start --no-block nhl-recheck.service`. About 45 minutes later, run `journalctl --user -u nhl-recheck.service -n 30`. Check: it exits 0, and `~/nhl-data/2026/recheck/checksums.json` and `~/nhl-data/2026/logs/recheck/<today>.md` exist.
 3. On the laptop: `./pipeline/mirror-data.sh`. Check: it prints the re-check summary line, and `data/2026/recheck/` has arrived.
 4. The next morning, check the 05:00 run as usual: same game count, and the publish succeeded. The re-check changed nothing it reads.
 5. Record in "Results": the summary line, how many games changed, and anything unexpected.
 
 ## Results
+
+### Machine-led test against the real API, 2026-12-19
+
+- **Run by:** Claude, on the laptop, with `NHL_DATA_DIR` set to a scratch copy of 2026.
+- **Result:** Passed. The first run checked the 15 games of 2026-12-15 and 2026-12-16, and logged 9 as changed (plays 9, boxscores 8, shifts 1), with no failed fetches. They're the same 9 games the 2026-12-17 measurement found changed. A second run over the 4 games of 2026-12-16 logged nothing, so a change is logged once. Every raw file's checksum was the same before and after both runs.
+- **Found:** The copies took 1.4 MB for the 9 games. The scratch copy came from the 2026-12-17 mirror, so none of these 15 games changed again in the two days after it.
+- **Changed:** Nothing. The systemd units haven't run yet; the human test covers them.
 
 ## Close-out
 

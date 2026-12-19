@@ -64,6 +64,13 @@ rsync -a --stats ${DRY[@]+"${DRY[@]}"} --exclude '/generated/' --exclude '.DS_St
 echo "push: $LOCAL/generated/ -> $HOST:$REMOTE/generated/"
 rsync -a --stats ${DRY[@]+"${DRY[@]}"} --exclude '.DS_Store' "$LOCAL/generated/" "$HOST:$REMOTE/generated/" | grep -E '^(Number of|Total transferred)' || true
 
+# The corrections re-check (pipeline/recheck.py) has no notification, so its
+# newest summary shows here.
+recheck_log="$(find "$LOCAL" -path '*/logs/recheck/*.md' | sort | tail -1)"
+if [[ -n "$recheck_log" ]]; then
+    grep '^Re-check ' "$recheck_log" | tail -1
+fi
+
 # Season folders that mininet has: a file in one of them that only the laptop
 # has was written here, against the one-writer rule, or predates the move.
 only_here="$(ssh "$HOST" "ls -d $REMOTE/[0-9][0-9][0-9][0-9] 2>/dev/null | sed 's#.*/##'" | while read -r season; do

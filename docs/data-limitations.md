@@ -86,3 +86,11 @@ Publicly corroborated by [Puck Over the Glass, "A Brief History of NHL Play-by-P
 ## Timelines pad overtime to five minutes
 
 A regular-season timeline always holds 300 seconds of overtime when the game went to overtime. After an overtime winner, the remaining seconds carry situation code `0000` (nobody on the ice), and so does the goal's own second, because every shift ends there. 58 of the first 435 games of 2026-27 have these seconds. They don't count toward any 5v5 stat, since `0000` isn't `1551`, but the public `timelines.parquet` carries them. The `/plays` page shows a goal's skaters from the last second that has players on the ice. Found 2026-12-14; `BACKLOG.md` has the item.
+
+## The site keeps a game's first version, before the NHL's corrections
+
+The daily run fetches each game once, at 05:00 the morning after it's played. The NHL corrects most games after that. On 2026-12-17, 158 of 231 sampled 2026-27 games differed from the stored copy.
+
+- **Affected:** shot attempts (a missed shot that becomes a shot on goal, blocks and misses added or removed), hits, blocks, and the player credited. These feed the on-ice CF and CA, the lines and pairs tables, and the public play files.
+- **Mostly unaffected:** goals, penalties, and the situation timeline. 4 of the 231 games changed a goal or penalty, and none changed a situation code. 1 of 70 sampled shift reports changed.
+- **Measured daily since v3.8.0:** `pipeline/recheck.py` logs each change in `data/<season>/recheck/`. A later release rebuilds the changed games (D185).

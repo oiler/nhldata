@@ -1,0 +1,30 @@
+# The corrections re-check on mininet, as a systemd user service (v3.8.0).
+# Fetches the last 7 days' games again and logs the ones the NHL changed. The
+# timer beside this file starts it. It changes nothing the daily run reads.
+#
+# To install (once), with lingering already on for nhl-pipeline.service:
+#   systemctl --user link ~/nhl/pipeline/orchestrator/systemd/nhl-recheck.service \
+#                         ~/nhl/pipeline/orchestrator/systemd/nhl-recheck.timer
+#   systemctl --user enable --now nhl-recheck.timer
+# After a pull that changes either file, run: systemctl --user daemon-reload
+#
+# To run now:      systemctl --user start --no-block nhl-recheck.service
+# To read output:  journalctl --user -u nhl-recheck.service
+
+[Unit]
+Description=NHL corrections re-check
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/nhl
+EnvironmentFile=%h/.config/nhl/pipeline.env
+Environment=UV_PYTHON=3.12
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+
+# Skip this run, without failing, while the daily run is going.
+ExecCondition=/bin/sh -c 'case "$$(systemctl --user is-active nhl-pipeline.service)" in active|activating) exit 1 ;; esac'
+# The daily run pulls the code and syncs the packages; this run uses them as they are.
+ExecStart=%h/.local/bin/uv run --no-sync python pipeline/recheck.py
+
+# About 100 games take about 45 minutes.
+TimeoutStartSec=3h

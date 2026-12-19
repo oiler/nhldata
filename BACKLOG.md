@@ -4,6 +4,10 @@ Everything not promised yet. An item gains authority only when it moves into `RO
 
 ## Items
 
+### Re-fetch 2025-26 once, to explain the one-goal gaps
+
+- Some 2025-26 team 5v5 goal totals differ from NHL.com by one (LAK 113 against 114). The v3.8.0 measurement saw no goal added in 231 games of 2026-27, so a late correction may not be the cause. Fetching the closed season again into a scratch folder and comparing would settle it. Noted 2026-12-17.
+
 ### Lines and pairs: what comes after v3.7.0
 
 - v3.7.0 (`docs/versions/3.7.0/`) took the two 2026-12-13 items on every 5v5 line and pairing in a game and their shot attempts. Left for later: a season view of a team's most-used units, and goals or expected goals per unit.

@@ -35,6 +35,16 @@ A second run on mininet that fetches recent games again and finds the ones the N
 2. **Scheduled re-download window** — Re-fetch play-by-play for games played within the last N days as part of the daily pipeline, since corrections are most likely shortly after games.
 3. **Accept small discrepancies** — Document that our 5v5 data uses strict `1551` situation codes from a single point-in-time download and may differ slightly from NHL.com.
 
+### Rebuild the games the NHL corrected
+
+**Added:** 2026-12-19 (D185)
+
+**Problem:** Most games' shot attempts, hits, and blocks are corrected after the daily run fetches them, and the site keeps the first version.
+
+**Want:** The re-check replaces a changed game's raw files and deletes its derived files, so the next 05:00 run regenerates the game, rebuilds `league.db`, and publishes. `docs/versions/3.8.0/README.md`, "A later version: rebuild changed games," has the outline and what it needs: a lock against the daily run, a rule for a failed regeneration, and a ruling on changes limited to video links.
+
+**Depends on:** about two weeks of v3.8.0's log.
+
 ### Extend the goalie pipeline to 2026-27
 
 **Added:** 2026-09-29

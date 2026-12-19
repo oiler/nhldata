@@ -80,6 +80,17 @@ mininet is the only writer of the season folders. The laptop's `data/` is a mirr
 don't run the fetch or generation commands on this page against it; point `NHL_DATA_DIR`
 at a scratch copy instead.
 
+### Re-check recent games for corrections
+
+```bash
+# On mininet. A timer runs this at 16:00 every day (about 45 minutes)
+systemctl --user start --no-block nhl-recheck.service
+journalctl --user -u nhl-recheck.service
+# On the laptop, against a scratch copy of the data, a shorter window
+NHL_DATA_DIR=<scratch copy> NHL_SEASON=2026 python pipeline/recheck.py --days 2
+```
+Fetches each game of the last 7 days again and logs what the NHL changed since the version seen last. Results are in `data/<season>/recheck/` and `data/<season>/logs/recheck/<date>.md`, and `mirror-data.sh` prints the latest summary. It changes no raw or derived file.
+
 ### Recalculate and reprocess all games — full season regeneration from raw data
 On mininet, in `~/nhl`:
 ```bash

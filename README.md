@@ -20,7 +20,7 @@ The pipeline starts with the NHL API. Each night:
 - The browser database is rebuilt from everything above
 - The site's data files are checked and published to Fly's object storage, and the live site switches to them within minutes, with no deploy
 
-A Claude-powered orchestrator runs this every morning at 05:00 Eastern on an always-on machine, validates each step, and reports what was processed.
+A Claude-powered orchestrator runs this every morning at 05:00 Eastern on an always-on machine, validates each step, and reports what was processed. A second job at 16:00 fetches the last 7 days' games again and logs the ones the NHL corrected; nothing is rebuilt from them yet.
 
 ## In The Browser
 

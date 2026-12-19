@@ -78,6 +78,7 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 
 - **Ruling:** Its own roadmap milestone, after the move to mininet. The first version stores a checksum of each game's play-by-play, fetches recent games again on a second timer, and logs which ones changed before anything is rebuilt.
 - **Why:** The move stays a pure move, and nobody has measured how often the NHL corrects a finished game.
+- **Replaced:** by D183, in part: the re-check covers boxscores and shifts too.
 
 ### D83 (2026-11-24): Python 3.12 on mininet
 
@@ -190,3 +191,29 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 
 - **Ruling:** "Re-check recent games for corrections" is the next milestone. Detecting a skater playing out of position stays in `BACKLOG.md`. oiler's phone review of the new game-page tables folds into a later front-end overhaul, so v3.7.0 closes without it.
 - **Why:** oiler's call on 2026-12-17.
+
+### D181 (2026-12-19): When the corrections re-check runs, and how far back
+
+- **Ruling:** 16:00 daily on mininet, re-checking every game played in the last 7 days. Tune the window from the log after about three weeks.
+- **Why:** 157 of 206 games fetched the morning after they were played changed later, against 4 of 22 fetched two or more days after (measured 2026-12-17). 16:00 is clear of the 05:00 run, the 04:00 restart, and the 06:00 updates.
+
+### D182 (2026-12-19): What counts as a correction
+
+- **Ruling:** A different SHA-256 of the canonical JSON (keys sorted, no whitespace), with a shift file's `source` block left out. Video-link changes count. The log says what kind of change each one was.
+- **Why:** The raw response is never stored, and no field in the API feeds changes on every fetch. A shift file's `source` holds its fetch time.
+
+### D183 (2026-12-19): Which feeds the re-check covers
+
+- **Ruling:** Play-by-play, boxscores, and shifts. Not landing.
+- **Why:** Boxscores changed alone in 5 of 231 games, and a shift report changed in 1 of 70. No derived file reads landing.
+- **Replaces:** D82's play-by-play only.
+
+### D184 (2026-12-19): Where the re-check's results live
+
+- **Ruling:** Checksums, the change log, and a copy of each changed file go in `data/<season>/recheck/`, with a run log in `data/<season>/logs/recheck/`. `pipeline/mirror-data.sh` prints the latest summary line.
+- **Why:** The mirror already brings the season folders to the laptop. The copies, roughly 150 to 200 MB a season, let a change be inspected or rebuilt from.
+
+### D185 (2026-12-19): Changed games get rebuilt in the next release
+
+- **Ruling:** The release after v3.8.0 rebuilds changed games automatically, once the re-check has logged about two weeks. It replaces a changed game's raw files and deletes its derived files, so the 05:00 run regenerates it.
+- **Why:** 68% of the sampled games changed after the daily fetch, nearly all in shot attempts, hits, and blocks, so those numbers are a day-one snapshot until something rebuilds them.
