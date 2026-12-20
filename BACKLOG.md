@@ -39,6 +39,10 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 - **Team page, game log:** the date, such as 2026-09-29, also links to the game page, as "View" does now.
 - **Game page, player tables:** each player's name in the upper section links to the player page, as names in "5v5 lines and pairs" already do.
 
+### `fetch_players` times out in most daily runs
+
+- 51 of 2026-27's run logs, from 2026-10-01 to 2026-12-20, report a timeout, and `backfill_players` then finds anyone missing. The step's limit is 30 minutes (`pipeline/orchestrator/tools/generate.py`), so it may be most of the 05:00 run's 40 minutes. Find out what it fetches that the backfill doesn't, and drop or shorten it. Noted 2026-12-20.
+
 ### Detect a skater playing out of position in a game
 
 oiler raised this on 2026-12-16: Victor Hedman (TBL), a defenseman, has been playing forward. Positions come from each game's NHL roster (`build_lookups` in `compute_competition.py`), which still lists him as `D`.

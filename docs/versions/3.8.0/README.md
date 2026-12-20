@@ -2,13 +2,13 @@
 
 **Created:** 2026-12-17 15:08
 
-**Last modified:** 2026-12-19 13:08
+**Last modified:** 2026-12-20 08:46
 
 The `ROADMAP.md` milestone "Re-check recent games for corrections," next per D178. A second timer on mininet fetches each recent game again, compares it with what it saw before, and logs which games the NHL changed. This release measures only: it changes no raw file, no derived file, and nothing the 05:00 run or the site reads (D82).
 
 Rulings: D82 (the first version stores checksums, re-fetches on a second timer, and logs changes before anything is rebuilt), D76 (mininet is the only writer of season data), D128 (new data reaches the site through the publish step, not a deploy), and D178 (this milestone is next). D181 to D185 settle the questions in "Design": oiler accepted every recommendation on 2026-12-19.
 
-**Status:** design signed off and built 2026-12-19. Running on mininet; the human test's step 4 is left.
+**Status:** shipped 2026-12-20. Signed off and built 2026-12-19.
 
 ## What the release changes
 
@@ -147,12 +147,21 @@ All under `data/<season>/recheck/` on mininet, so the mirror brings them to the 
   - One change touched a goal or penalty: the bench minor in 2026020521, which the measurement had already found.
   - The first run compares with the 05:00 fetch, so it shows that a game changed, not on which day. Later runs show the day.
 - **Changed:** The run time in `docs/commands.md`.
-- **Still to do:** step 4, the 05:00 run on 2026-12-20.
+
+### Human test, step 4, and the first timed re-check, 2026-12-20
+
+- **Run by:** Claude, from mininet's journal and data.
+- **Result:** Passed. The 05:00 run fetched and processed the 9 games of 2026-12-19 (2026020567 to 2026020575), rebuilt `league.db` with 575 games, published the site's data and the play files, and exited 0 at 05:43. 575 play-by-play files and 575 timelines match it.
+- **Found:**
+  - The timer started the re-check at 16:00 on 2026-12-19. It finished at 16:27: 53 games checked, 1 changed, no failed fetches. The change, a goal's shot type in 2026020565, came about four hours after the first run, so a second run logs only what's new.
+  - `fetch_players` timed out in the 05:00 run, and `backfill_players` found no one missing. The same timeout is in 51 of the season's run logs, from 2026-10-01 on, so it predates this release. It's in `BACKLOG.md`.
+- **Changed:** Nothing.
+- **After this release:** the two-week and three-week looks at the log belong to the next milestone, "Rebuild the games the NHL corrected" (D181, D185).
 
 ## Close-out
 
-- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
-- [ ] The version added to `CHANGELOG.md`
-- [ ] The milestone's row and log entry added to `docs/history.md`
-- [ ] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
-- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
+- [x] Every file in this folder listed under "This folder" (the folder holds only this README), and the human test recorded under "Results"
+- [x] The version added to `CHANGELOG.md`
+- [x] The milestone's row and log entry added to `docs/history.md`
+- [x] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
+- [x] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`

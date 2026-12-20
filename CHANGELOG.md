@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.8.0] - 2026-12-20
+### Added
+- A second daily job on mininet, at 16:00, fetches the last 7 days' games again
+  and logs the ones the NHL corrected: play-by-play, boxscores, and shifts. It
+  keeps a copy of each corrected file.
+- `pipeline/mirror-data.sh` prints the latest re-check's summary.
+
+### Known issues
+- The site still shows each game as it was first fetched. Most games' shot
+  attempts, hits, and blocks are corrected later, and nothing is rebuilt from
+  the corrections yet.
+
 ## [3.7.0] - 2026-12-16
 ### Added
 - Each game page lists every 5v5 forward trio and defense pair that played
