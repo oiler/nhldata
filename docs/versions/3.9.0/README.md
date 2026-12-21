@@ -4,9 +4,9 @@
 
 The first part of the Hedman position fix. For each skater and game, the 5v5 faceoffs he was on the ice for, by zone: offensive (OZ), neutral (NZ), and defensive (DZ). The team that iced the puck doesn't count the faceoff that follows, because it couldn't change its players. The stat is named "deployed starts" so it isn't read as the zone starts other sites publish, which count every faceoff. The next release uses it to find the position each skater played, shift by shift.
 
-Rulings: D194 (the definition, agreed in chat on 2026-12-21), D195 (the order of this work against the roadmap, open), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data).
+Rulings: D194 (the definition, agreed in chat on 2026-12-21), D195 (this release and the position fix go ahead of the corrections rebuild), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data).
 
-**Status:** design, waiting for oiler's sign-off. No code yet.
+**Status:** design signed off 2026-12-21. In build.
 
 ## What the release changes
 
@@ -18,6 +18,10 @@ Rulings: D194 (the definition, agreed in chat on 2026-12-21), D195 (the order of
 | `browser/pages/player.py` | Season totals of deployed starts. |
 | `browser/pages/skaters.py` | OZ, NZ, and DZ columns, summed over the leaderboard's date range. |
 | `browser/glossary.py`, `GLOSSARY.md` | "Deployed starts," with the icing rule. |
+
+## Progress
+
+- **Step 1, the rule (2026-12-21).** `deployed_faceoffs` and `deployed_starts_for_game` in `pipeline/build_dbs/build_league_db.py`, and `units_for_game` counts each unit's starts when given `home_team_id`. Ten tests in `pipeline/build_dbs/tests/test_deployed_starts.py`; a mutation of each rule turns its test red. Not called by the build yet.
 
 ## Design
 
@@ -63,7 +67,7 @@ A scratch prototype ran over the laptop's mirror, from the flattened plays and t
 
 ### What this release doesn't do
 
-- Decide anyone's position. That's v3.10.0, if D195 sets that order.
+- Decide anyone's position. That's v3.10.0 (D195).
 - Count starts at other strengths, or include faceoff wins.
 - Rebuild games the NHL corrected. The roadmap's rebuild milestone does that, and a corrected faceoff zone then flows through.
 

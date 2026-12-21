@@ -348,9 +348,65 @@ def corsi_for_game(flat_df, timeline_rows, game_id):
 
 # A unit is listed only if it played one unbroken 5v5 stretch at least this long
 # (D177): shorter units are mostly line changes. Measured 2026-12-13.
+_FLIP = {"O": "D", "D": "O", "N": "N"}
+_ZONE_COLUMN = {"O": "oz", "N": "nz", "D": "dz"}
+STARTS_COLUMNS = ["gameId", "playerId", "oz", "nz", "dz"]
+
+
+def deployed_faceoffs(flat_df, home_team_id):
+    """Each 5v5 faceoff as ((period, second), away zone, home zone) (v3.9.0, D194).
+
+    A zone is "O", "N", or "D" from that team's side, or None where the faceoff
+    doesn't count for the team: right after an icing, the team that iced is the
+    one in its own zone, and NHL Rule 81.1 keeps it from changing players.
+    `details.zoneCode` is from the side of the team that won the faceoff.
+    """
+    if not len(flat_df) or home_team_id is None:
+        return []
+    out = []
+    previous = None
+    for _, e in flat_df.sort_values("sortOrder").iterrows():
+        kind = e["typeDescKey"]
+        if kind == "delayed-penalty":
+            continue
+        if kind == "faceoff" and str(e["situationCode"]) in FIVE_V_FIVE:
+            zone, winner = e.get("details.zoneCode"), e.get("details.eventOwnerTeamId")
+            if zone in _FLIP and not pd.isna(winner):
+                home = zone if int(winner) == int(home_team_id) else _FLIP[zone]
+                away = _FLIP[home]
+                iced = (previous is not None and previous["typeDescKey"] == "stoppage"
+                        and "icing" in (previous.get("details.reason"),
+                                        previous.get("details.secondaryReason")))
+                if iced:
+                    away, home = (None if away == "D" else away), (None if home == "D" else home)
+                key = (int(e["periodDescriptor.number"]), _mmss_to_secs(e["timeInPeriod"]))
+                out.append((key, away, home))
+        previous = e
+    return out
+
+
+def deployed_starts_for_game(flat_df, timeline_rows, game_id, home_team_id):
+    """Per-skater deployed starts in one game: the 5v5 faceoffs he was on the ice for."""
+    onice = {}
+    for row in timeline_rows:
+        key = (int(row["period"]), int(row["secondsIntoPeriod"]))
+        onice[key] = (row.get("awaySkaters") or "", row.get("homeSkaters") or "")
+    counts = {}
+    for key, away_zone, home_zone in deployed_faceoffs(flat_df, home_team_id):
+        if key not in onice:
+            continue
+        for skaters, zone in zip(onice[key], (away_zone, home_zone)):
+            if zone is None or not skaters:
+                continue
+            for pid in skaters.split("|"):
+                counts.setdefault(int(pid), {"oz": 0, "nz": 0, "dz": 0})[_ZONE_COLUMN[zone]] += 1
+    return pd.DataFrame([{"gameId": game_id, "playerId": pid, **c} for pid, c in counts.items()],
+                        columns=STARTS_COLUMNS)
+
+
 MIN_UNIT_STINT = 20
 UNIT_COLUMNS = ["gameId", "team", "kind", "player1", "player2", "player3",
-                "seconds", "stints", "longest_stint", "cf", "ca"]
+                "seconds", "stints", "longest_stint", "cf", "ca", "oz", "nz", "dz"]
 
 
 def _side_units(skaters, positions):
@@ -360,7 +416,7 @@ def _side_units(skaters, positions):
     return [("F", u) for u in combinations(fwd, 3)] + [("D", u) for u in combinations(dee, 2)]
 
 
-def units_for_game(flat_df, timeline_rows, game_id, positions, teams):
+def units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_team_id=None):
     """Every 5v5 forward trio and defense pair in one game (v3.7.0, D177).
 
     Counts each unit's 1551 seconds together and its unbroken stretches; a
@@ -368,7 +424,8 @@ def units_for_game(flat_df, timeline_rows, game_id, positions, teams):
     period's end. Seconds with four forwards or three defensemen credit every
     trio or pair within them, as the line numbers do. Attempts for and against
     are found as corsi_for_game finds them: an attempt counts for a unit when
-    every member is on the ice at the event's second. Returns only units with a
+    every member is on the ice at the event's second, and so are deployed
+    starts (v3.9.0), which need `home_team_id`. Returns only units with a
     stretch of at least MIN_UNIT_STINT seconds.
     """
     stats = {}  # (kind, unit) -> dict
@@ -395,7 +452,8 @@ def units_for_game(flat_df, timeline_rows, game_id, positions, teams):
             if key not in present or not contiguous:
                 del run[key]
         for key in present:
-            s = stats.setdefault(key, {"seconds": 0, "stints": 0, "longest_stint": 0, "cf": 0, "ca": 0})
+            s = stats.setdefault(key, {"seconds": 0, "stints": 0, "longest_stint": 0, "cf": 0, "ca": 0,
+                                       "oz": 0, "nz": 0, "dz": 0})
             s["seconds"] += 1
             if key not in run:
                 s["stints"] += 1
@@ -426,6 +484,15 @@ def units_for_game(flat_df, timeline_rows, game_id, positions, teams):
             stats[unit]["cf"] += 1
         for unit in against_units:
             stats[unit]["ca"] += 1
+
+    for key, away_zone, home_zone in deployed_faceoffs(flat_df, home_team_id):
+        if key not in onice:
+            continue
+        for units, zone in zip(onice[key][:2], (away_zone, home_zone)):
+            if zone is None:
+                continue
+            for unit in units:
+                stats[unit][_ZONE_COLUMN[zone]] += 1
 
     records = []
     for (kind, unit), s in stats.items():

@@ -222,3 +222,9 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 
 - **Ruling:** A new 5v5 stat, "deployed starts": the faceoffs a skater was on the ice for at `1551`, as OZ, NZ, and DZ counts from his team's side, with no share. The team that iced doesn't count the faceoff that follows (NHL Rule 81.1); the other team does. Faceoffs at a period's start and after a goal count, as NZ. The rule's exceptions aren't modeled. `docs/versions/3.9.0/README.md` is the design.
 - **Why:** oiler's answers in chat on 2026-12-21. Counting only faceoffs where the coach chose the players makes the stat a signal of how a skater is used, and the name keeps it apart from zone starts that count icings.
+
+### D195 (2026-12-21): Deployed starts and the position fix go first
+
+- **Ruling:** v3.9.0, deployed starts, then v3.10.0, the position played shift by shift, then "Rebuild the games the NHL corrected," then the browser changes from 2026-12-19.
+- **Why:** The rebuild waits for about two weeks of the re-check's log anyway, and the position fix corrects numbers that are wrong on the site now.
+- **Changes:** the order in `ROADMAP.md`, where the rebuild was the current milestone.

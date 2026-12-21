@@ -4,10 +4,26 @@ Planned work, in order. When a milestone finishes, it moves to `docs/history.md`
 
 The project is past its first release: `docs/history.md` lists the releases through v3.8.0. This file holds only the work that's planned next.
 
-- **Current milestone:** Rebuild the games the NHL corrected. It waits for about two weeks of the re-check's log, until about 2027-01-02.
+- **Current milestone:** Deployed starts (v3.9.0). Then the position played, shift by shift (v3.10.0), and then the corrections rebuild, which waits for about two weeks of the re-check's log, until about 2027-01-02 (D195).
 - **Order:** set by oiler on 2026-11-17 (Decision Queue D37 and D40). The season toggle ships on the current code layout, the code restructure follows as its own release, and the daily pipeline moves machines after that. The Dependabot fix, added at high priority on 2026-11-17, was folded into v3.1.0 the same day.
 
 ## Milestones
+
+### Deployed starts
+
+**Added:** 2026-12-21 (D194, D195)
+
+**Want:** For each skater and game, the 5v5 faceoffs he was on the ice for, as OZ, NZ, and DZ, leaving out the icing team's faceoff after an icing. On the game page, the player page, and the skaters leaderboard, with a glossary entry. `docs/versions/3.9.0/README.md` is the design.
+
+### The position played, shift by shift
+
+**Added:** 2026-12-21 (D195)
+
+**Problem:** A skater who plays out of position, such as Victor Hedman at forward since 2026-12-12 or Ian Moore in 21 games of 2025-26, is counted at his listed position. His lines and pairs, line number, quality of competition, and deployment score are wrong in those games. `BACKLOG.md`, "Detect a skater playing out of position in a game," has the measurements.
+
+**Want:** The position each skater played on each 5v5 shift, from deployed starts (three forwards and two defensemen at a faceoff the coach chose) and from who he's on the ice with, since a skater can play both positions in one game. Everything that reads a position uses it, and the game page marks it. `docs/versions/3.9.0/README.md`, "Next," has the outline.
+
+**Depends on:** deployed starts.
 
 ### Rebuild the games the NHL corrected
 
