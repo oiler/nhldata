@@ -101,3 +101,10 @@ def test_a_unit_counts_the_faceoffs_its_whole_unit_was_on_the_ice_for():
         return (row.oz, row.nz, row.dz)
     assert unit(51, 52, 53) == (1, 1, 0)
     assert unit(21, 22, 23) == (0, 1, 0)
+
+
+def test_a_faceoff_counts_only_when_the_timeline_is_also_5v5_at_its_second():
+    timeline = _timeline(10)
+    timeline[5] = {**timeline[5], "situationCode": "1441", "awaySkaters": "21|22|31|32",
+                   "homeSkaters": "51|52|61|62"}
+    assert _starts(_plays(_faceoff(5, "O")), timeline) == {}

@@ -143,6 +143,7 @@ def test_the_build_writes_units_beside_onice_and_skips_a_game_without_a_timeline
     trio = _row(units, 21, 22, 23)
     assert (trio.seconds, trio.cf, trio.ca) == (25, 1, 0)
     assert set(pd.read_sql("SELECT gameId FROM onice_5v5", conn).gameId) == {7}
+    assert list(pd.read_sql("SELECT * FROM starts_5v5", conn).columns) == bl.STARTS_COLUMNS
 
 
 def test_the_build_writes_an_empty_units_table_when_no_game_has_a_timeline(tmp_path, monkeypatch):

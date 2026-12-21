@@ -27,7 +27,7 @@ def _opening_night(tmp_path, monkeypatch):
     box = season / "generated" / "flatboxscores"
     box.mkdir(parents=True)
     pd.DataFrame([{"id": 2026020004, "gameDate": "2026-09-29", "awayTeam_abbrev": "VAN",
-                   "homeTeam_abbrev": "EDM", "awayTeam_score": 1, "homeTeam_score": 2,
+                   "homeTeam_abbrev": "EDM", "homeTeam_id": 22, "awayTeam_score": 1, "homeTeam_score": 2,
                    "periodDescriptor_number": 3}]).to_csv(box / "boxscores.csv", index=False)
     (season / "players").mkdir()
     pcsv = season / "generated" / "players" / "csv" / "players.csv"

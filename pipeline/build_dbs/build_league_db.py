@@ -386,9 +386,16 @@ def deployed_faceoffs(flat_df, home_team_id):
 
 
 def deployed_starts_for_game(flat_df, timeline_rows, game_id, home_team_id):
-    """Per-skater deployed starts in one game: the 5v5 faceoffs he was on the ice for."""
+    """Per-skater deployed starts in one game: the 5v5 faceoffs he was on the ice for.
+
+    The timeline must be 1551 at the faceoff's second too, as units_for_game
+    requires: the play-by-play can say 1551 where the timeline, built from the
+    shifts and penalties, has another strength.
+    """
     onice = {}
     for row in timeline_rows:
+        if row.get("situationCode") != "1551":
+            continue
         key = (int(row["period"]), int(row["secondsIntoPeriod"]))
         onice[key] = (row.get("awaySkaters") or "", row.get("homeSkaters") or "")
     counts = {}
@@ -506,7 +513,8 @@ def units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_team_
 
 
 def build_onice_5v5_table(conn):
-    """Per-game on-ice 5v5 Corsi, and every 5v5 trio and pair (units_5v5, v3.7.0).
+    """Per-game on-ice 5v5 Corsi, every 5v5 trio and pair (units_5v5, v3.7.0), and
+    each skater's deployed starts (starts_5v5, v3.9.0).
 
     One pass over the games, so each timeline is read once. Positions and teams
     come from the competition table, which is built first.
@@ -515,7 +523,10 @@ def build_onice_5v5_table(conn):
     comp = pd.read_sql_query("SELECT gameId, playerId, position, team FROM competition", conn)
     lookups = {gid: (dict(zip(g.playerId, g.position)), dict(zip(g.playerId, g.team)))
                for gid, g in comp.groupby("gameId")}
-    frames, unit_frames = [], []
+    # Deployed starts need the home team, because a faceoff's zone is the winner's.
+    home_ids = (dict(pd.read_csv(FLATBOXSCORES_CSV, usecols=["id", "homeTeam_id"]).values)
+                if os.path.exists(FLATBOXSCORES_CSV) else {})
+    frames, unit_frames, start_frames = [], [], []
     skipped = 0
     for path in sorted(glob.glob(os.path.join(FLATPLAYS_DIR, "*.csv"))):
         game_id = int(os.path.basename(path).replace(".csv", ""))
@@ -528,14 +539,20 @@ def build_onice_5v5_table(conn):
         flat_df = pd.read_csv(path, low_memory=False)
         frames.append(corsi_for_game(flat_df, timeline_rows, game_id))
         positions, teams = lookups.get(game_id, ({}, {}))
-        unit_frames.append(units_for_game(flat_df, timeline_rows, game_id, positions, teams))
+        home_id = home_ids.get(game_id)
+        unit_frames.append(units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_id))
+        start_frames.append(deployed_starts_for_game(flat_df, timeline_rows, game_id, home_id))
     onice = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["gameId", "playerId", "cf", "ca"])
     onice.to_sql("onice_5v5", conn, if_exists="replace", index=False)
     units = (pd.concat(unit_frames, ignore_index=True) if unit_frames
              else pd.DataFrame(columns=UNIT_COLUMNS))
     units.to_sql("units_5v5", conn, if_exists="replace", index=False)
+    starts = (pd.concat(start_frames, ignore_index=True) if start_frames
+              else pd.DataFrame(columns=STARTS_COLUMNS))
+    starts.to_sql("starts_5v5", conn, if_exists="replace", index=False)
     print(f"  onice_5v5: {len(onice)} rows from {len(frames)} games ({skipped} skipped, no timeline)")
     print(f"  units_5v5: {len(units)} trios and pairs")
+    print(f"  starts_5v5: {len(starts)} skater-games")
 
 
 def build_elite_forwards_table(conn):

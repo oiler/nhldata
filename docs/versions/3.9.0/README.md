@@ -22,6 +22,10 @@ Rulings: D194 (the definition, agreed in chat on 2026-12-21), D195 (this release
 ## Progress
 
 - **Step 1, the rule (2026-12-21).** `deployed_faceoffs` and `deployed_starts_for_game` in `pipeline/build_dbs/build_league_db.py`, and `units_for_game` counts each unit's starts when given `home_team_id`. Ten tests in `pipeline/build_dbs/tests/test_deployed_starts.py`; a mutation of each rule turns its test red. Not called by the build yet.
+- **Step 2, in the build (2026-12-21).** `build_onice_5v5_table` writes `starts_5v5` and the units' `oz`, `nz`, and `dz` in its one pass over each game, with each game's home team from the flattened boxscores. This changes the daily build from the next 05:00 run.
+  - A faceoff counts only when the timeline is also `1551` at its second. Game 2026020348 had a faceoff the play-by-play marks `1551` at 18:58 of the third, where the timeline, built from the shifts and penalties, has 4 on 4. Lines and pairs already use only the timeline's `1551` seconds. Over 2026-27, 11 faceoffs are left out this way.
+  - On a scratch copy of 2026 (566 games), the full build took 57.7 seconds against 52.6 without deployed starts, about 10% more, so about 35 seconds more on mininet. `league.db` grew from 5.1 to 5.5 MB, with 20,364 skater-game rows.
+  - Checked against a count written separately from the play-by-play and the timelines: every team-game's OZ, NZ, and DZ match it, and each team's starts are a multiple of five skaters. 45,349 team-side starts counted and 4,437 left out after an icing.
 
 ## Design
 
@@ -37,7 +41,7 @@ A scratch prototype ran over the laptop's mirror, from the flattened plays and t
 
 ### The definition (D194)
 
-- **A deployed start:** a 5v5 faceoff (situation `1551` on the faceoff event) that a skater was on the ice for, credited to the zone it was in from his team's side: OZ, NZ, or DZ.
+- **A deployed start:** a 5v5 faceoff (situation `1551` on the faceoff event, and in the timeline at its second) that a skater was on the ice for, credited to the zone it was in from his team's side: OZ, NZ, or DZ.
 - **After an icing:** a faceoff whose previous event, skipping a delayed penalty, is a stoppage for icing doesn't count for the team in the defensive zone, the team that iced. The other team counts it as an OZ start. NHL Rule 81.1: the team that ices the puck can't change players before the faceoff.
 - **Counted:** every other 5v5 faceoff, including those at a period's start and after a goal, which are NZ starts.
 - **No share.** The stat is the three counts; no OZ percentage.
