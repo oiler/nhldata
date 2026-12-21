@@ -99,3 +99,13 @@ CA/60 = CA × 3600 / seconds together
 
 CF/60 and CA/60 are left blank under 2:00 together, and CF% when there were no attempts.
 
+## Deployed starts (OZ, NZ, DZ)
+
+The 5v5 faceoffs a skater was on the ice for, counted by zone from his team's side: offensive (OZ), neutral (NZ), and defensive (DZ) (v3.9.0). Only situation `1551` counts, in both the play-by-play and the timeline at the faceoff's second.
+
+- **After an icing:** the faceoff doesn't count for the team that iced, the one in its own zone. NHL Rule 81.1 keeps that team from changing players before the faceoff, so the coach didn't choose who's on the ice. The other team can change, and counts it as an OZ start.
+- **Counted:** every other 5v5 faceoff, including those at a period's start and after a goal, which are NZ starts.
+- **Why the name:** other sites' zone starts count every faceoff, icings included, so their numbers differ. Deployed starts count only the faceoffs where a coach chose the players.
+- **Not modeled:** the rule's exceptions. The team that iced may still replace an injured player or a goalie pulled for an extra attacker, and a penalty makes the faceoff something other than 5v5.
+- **Where:** each game page's skater tables and lines and pairs, the player page's summary and game log, and the skaters leaderboard, all for the games the page's filters keep.
+

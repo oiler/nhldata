@@ -80,3 +80,61 @@ def _walk(component):
     for child in children if isinstance(children, list) else [children]:
         if child is not None and not isinstance(child, (str, int, float)):
             yield from _walk(child)
+
+
+def _with_starts(league, units_have_starts=True):
+    con = sqlite3.connect(league)
+    if units_have_starts:
+        con.execute("ALTER TABLE units_5v5 ADD COLUMN oz INTEGER DEFAULT 0")
+        con.execute("ALTER TABLE units_5v5 ADD COLUMN nz INTEGER DEFAULT 0")
+        con.execute("ALTER TABLE units_5v5 ADD COLUMN dz INTEGER DEFAULT 0")
+        con.execute("UPDATE units_5v5 SET oz = 4, nz = 2, dz = 1 WHERE player3 = 3")
+    pd.DataFrame([{"gameId": 7, "playerId": 1, "oz": 5, "nz": 3, "dz": 2},
+                  {"gameId": 8, "playerId": 1, "oz": 9, "nz": 9, "dz": 9}]).to_sql(
+        "starts_5v5", con, index=False)
+    con.commit()
+    con.close()
+
+
+def _column_names(component):
+    table = component.children if hasattr(component, "children") else component
+    return [c["name"] for c in table.columns]
+
+
+def test_units_carry_deployed_starts_when_league_db_has_them(league):
+    _with_starts(league)
+    units = game.load_units(7, "2026")
+    top = game.unit_rows(units, "EDM", "F")[0]
+    assert (top["oz"], top["nz"], top["dz"]) == (4, 2, 1)
+    tables = [c for c in game.units_section(units, "EDM").children if hasattr(c, "children")
+              and hasattr(getattr(c, "children"), "columns")]
+    assert {"OZ", "NZ", "DZ"} <= set(_column_names(tables[0]))
+
+
+def test_units_without_deployed_starts_leave_the_columns_out(league):
+    units = game.load_units(7, "2026")
+    assert "oz" not in game.unit_rows(units, "EDM", "F")[0]
+    tables = [c for c in game.units_section(units, "EDM").children if hasattr(c, "children")
+              and hasattr(getattr(c, "children"), "columns")]
+    assert "OZ" not in _column_names(tables[0])
+
+
+def test_load_starts_returns_the_games_starts_or_none(league):
+    assert game.load_starts(7, "2026") is None
+    _with_starts(league, units_have_starts=False)
+    starts = game.load_starts(7, "2026")
+    assert starts.set_index("playerId").loc[1].tolist() == [5, 3, 2]
+
+
+def test_player_tables_show_deployed_starts_with_zero_for_a_skater_with_none(league):
+    _with_starts(league, units_have_starts=False)
+    players = pd.DataFrame([
+        {"playerId": pid, "playerName": name, "team": "EDM", "position": "F", "toi_seconds": 600,
+         "toi_share": 0.3, "itoi_pct": 0.8, "comp_fwd": 600, "comp_def": 600, "line_number": 1,
+         "deployment_score": 1, "ppi_plus": 100.0, "game_wppi_plus": 100.0}
+        for pid, name in ((1, "McDavid"), (2, "Draisaitl"))])
+    merged = game.add_starts(players, game.load_starts(7, "2026"))
+    assert merged.set_index("playerId")[["oz", "nz", "dz"]].loc[2].tolist() == [0, 0, 0]
+    table = game._make_position_table(merged, "F")
+    assert {"OZ", "NZ", "DZ"} <= set(_column_names(table))
+    assert "OZ" not in _column_names(game._make_position_table(players, "F"))

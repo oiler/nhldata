@@ -5,10 +5,10 @@ from dash import html, dash_table, callback, Input, Output, dcc
 from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
-from browser.db import league_query, player_meta
+from browser.db import has_table, league_query, player_meta
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready
 from browser.seasons import normalize_season
-from browser.metrics import carryover_per_player, events_per60, corsi_per60, points_per100_shots
+from browser.metrics import carryover_per_player, deployed_starts_totals, events_per60, corsi_per60, points_per100_shots
 from browser.runtime_paths import player_bursts_csv
 from browser.table_style import table_styles
 from browser.utils import seconds_to_mmss
@@ -153,6 +153,10 @@ def update_player(date_start, date_end, home_away, pid, position, season):
     elif home_away == "away":
         comp_sql += _COMP_HA_AWAY
     comp_df = league_query(comp_sql, params=(pid, date_start, date_end), season=season)
+    # Deployed starts (v3.9.0); None for a league.db built before them.
+    starts_df = (league_query("SELECT gameId, playerId, oz, nz, dz FROM starts_5v5 WHERE playerId = ?",
+                              params=(pid,), season=season)
+                 if has_table("starts_5v5", season) else None)
 
     summary_section = html.Div()
     if not comp_df.empty:
@@ -366,6 +370,12 @@ def update_player(date_start, date_end, home_away, pid, position, season):
         rank_style = {"color": "#6c757d", "fontSize": "0.75rem"}
         cell_style = {"textAlign": "center", "padding": "0.5rem 1rem"}
 
+        starts_cells = []
+        if starts_df is not None:
+            totals = deployed_starts_totals(starts_df, comp_df[["gameId", "playerId"]])
+            own = totals.loc[pid] if pid in totals.index else {"oz": 0, "nz": 0, "dz": 0}
+            starts_cells = [("OZ", int(own["oz"])), ("NZ", int(own["nz"])), ("DZ", int(own["dz"]))]
+
         def stat_cell(label, value, rank=None):
             children = [
                 html.Div(label, style=label_style),
@@ -403,6 +413,7 @@ def update_player(date_start, date_end, home_away, pid, position, season):
                 stat_cell("CF/60", _fmt(cf60, 1), ranks.get("CF/60")),
                 stat_cell("CA/60", _fmt(ca60, 1), ranks.get("CA/60")),
                 stat_cell("CF%", _fmt((cf_pct_val or 0) * 100, 1) + "%" if cf_pct_val is not None else "—", ranks.get("CF%")),
+                *[stat_cell(label, value) for label, value in starts_cells],
             ], style={
                 "display": "flex", "flexWrap": "wrap", "gap": "0.25rem",
                 "padding": "0.75rem", "backgroundColor": "#f8f9fa",
@@ -411,6 +422,9 @@ def update_player(date_start, date_end, home_away, pid, position, season):
             }),
         ])
 
+    game_starts = ({} if starts_df is None else
+                   {int(s.gameId): {"oz": int(s.oz), "nz": int(s.nz), "dz": int(s.dz)}
+                    for s in starts_df.itertuples()})
     rows = []
     for _, r in games_df.iterrows():
         is_home  = r["team"] == r["homeTeam_abbrev"]
@@ -438,6 +452,7 @@ def update_player(date_start, date_end, home_away, pid, position, season):
             "itoi_pct":        round(float(r["itoi_pct"]), 4) if r["itoi_pct"] is not None else None,
             "line_number":     int(r["line_number"]) if r["line_number"] is not None else None,
             "deployment_score": int(r["deployment_score"]) if r["deployment_score"] is not None else None,
+            **game_starts.get(r["gameId"], {"oz": 0, "nz": 0, "dz": 0}),
         })
 
     _ci = {"case": "insensitive"}
@@ -455,6 +470,8 @@ def update_player(date_start, date_end, home_away, pid, position, season):
         {"name": "Line",       "id": "line_number",      "type": "numeric"},
         {"name": "Dep Score",  "id": "deployment_score", "type": "numeric"},
     ]
+    if starts_df is not None:
+        columns += [{"name": z.upper(), "id": z, "type": "numeric"} for z in ("oz", "nz", "dz")]
 
     _styles = table_styles(columns)
     _styles["style_data_conditional"] = _styles["style_data_conditional"] + [

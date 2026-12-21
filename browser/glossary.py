@@ -68,6 +68,8 @@ TEAMS_AND_GAMES = [
      "Shot attempts for and against (Corsi) at 5v5 while every member of the unit was on the ice: goals, shots on goal, missed shots, and blocked shots, at situation 1551 only."),
     ('CF%',
      "CF divided by CF + CA: the unit's share of the shot attempts while it was on the ice. 50% is even; blank when there were none."),
+    ('OZ, NZ, DZ',
+     "Deployed starts: the 5v5 faceoffs a skater was on the ice for, in his team's offensive, neutral, and defensive zones (situation 1551 only). After an icing, the faceoff doesn't count for the team that iced, which can't change players before it (NHL Rule 81.1); the other team counts it as an OZ start. Faceoffs at a period's start and after a goal count as NZ. Other sites' zone starts count every faceoff, so their numbers differ."),
     ('CF/60, CA/60',
      'CF and CA per 60 minutes of time together. Blank under 2:00 together, where a single attempt moves the rate too far.'),
 ]
@@ -126,6 +128,9 @@ COLUMN_TERMS = {
     "CA": "CF, CA",
     "CF/60": "CF/60, CA/60",
     "CA/60": "CF/60, CA/60",
+    "OZ": "OZ, NZ, DZ",
+    "NZ": "OZ, NZ, DZ",
+    "DZ": "OZ, NZ, DZ",
 }
 
 _DEFINITIONS = dict(SKATERS + TEAMS_AND_GAMES + GOALIES)

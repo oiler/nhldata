@@ -196,3 +196,24 @@ def points_per100_shots(points_df: pd.DataFrame, ishots_df: pd.DataFrame, min_at
     out["p_per100"] = out["points"] * 100 / denom
     out["p_per100_ranked"] = out["p_per100"].where(out["total_ishots"] >= min_attempts)
     return out[["total_ishots", "p_per100", "p_per100_ranked"]]
+
+
+STARTS_COLUMNS = ["oz", "nz", "dz"]
+
+
+def deployed_starts_totals(starts_df, games_df) -> pd.DataFrame:
+    """Deployed starts (v3.9.0) summed per player over the games in `games_df`.
+
+    Args:
+        starts_df: per-(gameId, playerId) oz, nz, dz from starts_5v5, or None when
+            league.db predates the table.
+        games_df:  the (gameId, playerId) pairs the page's filters keep.
+
+    Returns:
+        Indexed by playerId: oz, nz, dz.
+    """
+    if starts_df is None or starts_df.empty:
+        return pd.DataFrame(columns=STARTS_COLUMNS)
+    kept = starts_df.merge(games_df[["gameId", "playerId"]].drop_duplicates(),
+                           on=["gameId", "playerId"], how="inner")
+    return kept.groupby("playerId")[STARTS_COLUMNS].sum()

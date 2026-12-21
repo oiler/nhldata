@@ -44,6 +44,13 @@ def league_query(sql: str, params=(), season: str = DEFAULT_SEASON) -> pd.DataFr
         conn.close()
 
 
+def has_table(name: str, season: str = DEFAULT_SEASON) -> bool:
+    """Whether the season's league.db has a table, for tables newer than some copies of it."""
+    found = league_query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+                         params=(name,), season=season)
+    return not found.empty
+
+
 def all_teams(season: str = DEFAULT_SEASON) -> list[str]:
     """Return sorted list of all team abbreviations present in the competition table."""
     df = league_query("SELECT DISTINCT team FROM competition ORDER BY team", season=season)

@@ -7,7 +7,7 @@ from dash import dcc, html, dash_table
 from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
-from browser.db import league_query
+from browser.db import has_table, league_query
 from browser.table_style import table_styles
 from browser.utils import seconds_to_mmss
 
@@ -88,6 +88,9 @@ def _make_position_table(df, pos="F"):
     display_cols = [
         "playerName", "toi_display", "toi_share", "itoi_pct",
     ]
+    if "oz" in df.columns:
+        columns.extend(_STARTS_COLUMNS)
+        display_cols.extend(c["id"] for c in _STARTS_COLUMNS)
     col_label = "Line" if pos == "F" else "Pair"
     columns.append({"name": col_label,      "id": "line_number",      "type": "numeric"})
     columns.append({"name": "Dep Score",    "id": "deployment_score", "type": "numeric"})
@@ -106,8 +109,33 @@ def _make_position_table(df, pos="F"):
     )
 
 
+# Deployed starts (v3.9.0): shown only when league.db has them.
+_STARTS_COLUMNS = [
+    {"name": "OZ", "id": "oz", "type": "numeric"},
+    {"name": "NZ", "id": "nz", "type": "numeric"},
+    {"name": "DZ", "id": "dz", "type": "numeric"},
+]
+
+
+def load_starts(gid, season):
+    """Each skater's deployed starts in the game, or None when league.db has no starts_5v5."""
+    if not has_table("starts_5v5", season):
+        return None
+    return league_query("SELECT playerId, oz, nz, dz FROM starts_5v5 WHERE gameId = ?",
+                        params=(gid,), season=season)
+
+
+def add_starts(players, starts):
+    """The players with their deployed starts, 0 for a skater on for no counted faceoff."""
+    if starts is None:
+        return players
+    out = players.merge(starts, on="playerId", how="left")
+    out[["oz", "nz", "dz"]] = out[["oz", "nz", "dz"]].fillna(0).astype(int)
+    return out
+
+
 _UNITS_SQL = """
-SELECT u.team, u.kind, u.player1, u.player2, u.player3, u.seconds, u.stints, u.cf, u.ca,
+SELECT u.*,
        p1.lastName AS name1, p2.lastName AS name2, p3.lastName AS name3
 FROM units_5v5 u
 LEFT JOIN players p1 ON p1.playerId = u.player1
@@ -169,6 +197,8 @@ def unit_rows(units, team, kind):
             "cf60": r.cf * 3600 / r.seconds if enough else None,
             "ca60": r.ca * 3600 / r.seconds if enough else None,
         })
+        if "oz" in df.columns:
+            rows[-1].update(oz=int(r.oz), nz=int(r.nz), dz=int(r.dz))
     return rows
 
 
@@ -177,6 +207,7 @@ def units_section(units, team):
     if units is None:
         return None
     parts = [html.H5("5v5 lines and pairs", style={"marginTop": "1.5rem", "marginBottom": "0.25rem"})]
+    columns = _UNIT_COLUMNS + (_STARTS_COLUMNS if "oz" in units.columns else [])
     for kind, label in (("F", "Forward trios"), ("D", "Defense pairs")):
         rows = unit_rows(units, team, kind)
         parts.append(html.H6(label, style={"marginTop": "0.75rem", "marginBottom": "0.25rem"}))
@@ -185,10 +216,10 @@ def units_section(units, team):
             continue
         parts.append(html.Div(
             dash_table.DataTable(
-                columns=_UNIT_COLUMNS,
+                columns=columns,
                 data=rows,
                 sort_action="native",
-                **table_styles(_UNIT_COLUMNS),
+                **table_styles(columns),
             ),
             className="table-wrap",
         ))
@@ -221,6 +252,7 @@ def layout(game_id=None, **_query):
     heavy_df   = league_query(_HEAVINESS_SQL, params=(gid,), season=season)
     players_df = league_query(_PLAYERS_SQL, params=(gid,), season=season)
     units      = load_units(gid, season)
+    players_df = add_starts(players_df, load_starts(gid, season))
 
     if meta_df.empty:
         return html.Div(f"Game {gid} not found.")

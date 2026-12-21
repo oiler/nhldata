@@ -6,9 +6,9 @@ from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
 from browser.burst_data import bursts_for, preload_ready_seasons
-from browser.db import league_query
+from browser.db import has_table, league_query
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready
-from browser.metrics import events_per60, points_per100_shots
+from browser.metrics import deployed_starts_totals, events_per60, points_per100_shots
 from browser.seasons import SEASONS, normalize_season
 from browser.table_style import table_styles
 from browser.utils import age_in_season, seconds_to_mmss
@@ -158,6 +158,14 @@ def update_skaters(date_start, date_end, home_away, season):
         if col not in grouped.columns:
             grouped[col] = None
 
+    # Deployed starts (v3.9.0), over the same games; left out for an older league.db.
+    has_starts = has_table("starts_5v5", season)
+    if has_starts:
+        starts_df = league_query("SELECT gameId, playerId, oz, nz, dz FROM starts_5v5", season=season)
+        grouped = grouped.join(deployed_starts_totals(starts_df, valid_games))
+        for col in ("oz", "nz", "dz"):
+            grouped[col] = grouped[col].fillna(0).astype(int)
+
     grouped = attach_bursts_and_age(grouped, season)
 
     df = grouped.reset_index()
@@ -206,6 +214,9 @@ def update_skaters(date_start, date_end, home_away, season):
         "avg_toi_share", "avg_itoi_pct",
         "ppi_plus", "wppi_plus", "bursts_per_60", "speed_max_mph", "avg_line", "dps_plus",
     ]
+    if has_starts:
+        columns += [{"name": z.upper(), "id": z, "type": "numeric"} for z in ("oz", "nz", "dz")]
+        display_cols += ["oz", "nz", "dz"]
 
     return html.Div(
         dash_table.DataTable(
