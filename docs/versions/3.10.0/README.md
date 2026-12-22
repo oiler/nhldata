@@ -1,0 +1,150 @@
+# v3.10.0: The position played, shift by shift
+
+**Created:** 2026-12-22 10:43
+
+The second part of the Hedman position fix, and the current milestone in `ROADMAP.md`. For each skater and each of his shifts in a game, the position he played, forward or defense, found from who he was on the ice with and from the faceoffs he took. Lines and pairs, line numbers, quality of competition, deployment score, the elite models, and wPPI read that position instead of the roster's, and the game page shows when a skater played out of position. 2025-26 and 2026-27 are rescored.
+
+Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D177 (lines and pairs), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data). Open: D197 to D201 in the Decision Queue.
+
+**Status:** design, waiting for oiler's sign-off. No code yet.
+
+## What the release changes
+
+Planned, pending D200.
+
+| Path | What it is |
+|---|---|
+| `pipeline/competition/positions.py` | New. `positions_played`, a pure function: the stretches each skater played away from his listed position in one game. |
+| `pipeline/competition/compute_competition.py` | Calls it in `run_game`, writes `generated/positions/<gameId>.csv`, and reads the position at each second wherever it reads a position now. New columns on the competition CSV. |
+| `pipeline/build_dbs/build_league_db.py` | `units_for_game` takes the position at each second; `build_onice_5v5_table` reads the position files; a `positions_5v5` table. |
+| `pipeline/competition/tests/test_positions.py`, `pipeline/build_dbs/tests/` | One test per rule, on synthetic timelines. |
+| `browser/pages/game.py`, `player.py`, `skaters.py`, `team.py`, `teams.py`, `home.py`, `browser/filters.py` | The game position and the season position (D199), and the out-of-position mark on the game page. |
+| `browser/glossary.py`, `GLOSSARY.md` | "Position played." |
+| `docs/data-limitations.md` | What the method can't see. |
+
+## Design
+
+### Measured, 2026-12-22
+
+A scratch prototype ran over the laptop's mirror (2025-26: 1,312 games; 2026-27: 589 games), from the timelines, the competition files' listed positions, and the flattened plays. The scripts are in the session's scratchpad, not the repo.
+
+- **The baseline.** With listed positions, 98.8% of team-side `1551` seconds have exactly two listed defensemen, in both seasons. The rest is mostly line changes.
+- **Faceoffs taken by a listed defenseman.** 12 of 146,992 in 2025-26 (Ian Moore took 2), and 3 of 67,234 in 2026-27, all Hedman's. Decisive, but too rare to carry the method.
+- **A game share alone flags teammates.** In 2025-26, 32 listed defensemen's games have 25 to 75% of their 5v5 time with two other listed defensemen beside them; 31 of those are in a game where a teammate is at 75% or more, mostly Anaheim's defensemen beside Moore. On 2026-12-12, McDonagh had more such seconds than Hedman, though a lower share, because he played more.
+- **Shifts are clean.** A shift here is a skater's own unbroken stretch on the ice within a period, at any strength. Of the 678 shifts of the skaters the prototype flagged, 631 were at least 90% or at most 10% odd (odd: a listed defenseman with two other defensemen on his side, or a listed forward with one or none), 3 were in between, and 44 had no `1551` second. A skater plays one position for a shift and changes position between shifts.
+- **Deployed starts agree with the seconds.** In 317 of the 318 flagged shifts that held a deployed start, the lineup at the faceoff gave the same answer as the shift's seconds. The one that didn't is Hedman's 80-second shift at 11:43 of the second on 2026-12-17: three defensemen at the faceoff, and 36 of 80 seconds odd.
+- **Faceoffs taken agree too.** All 8 flagged shifts in which a listed defenseman took a faceoff were already more than half odd.
+
+### The rule, as measured (D197, D198)
+
+For each game, starting from the listed positions:
+
+1. For each skater, count the `1551` seconds in which his side's lineup is odd for him under the current positions, and his share of his `1551` seconds.
+2. For each shift of his, flip it to the other position when at least 75% of its `1551` seconds are odd, or, for a listed defenseman, when he took a faceoff in it.
+3. A skater is a candidate when the flipped shifts hold at least 2:00 of `1551` time.
+4. Take the candidate with the highest share, apply his flipped shifts, and go back to step 1, so a teammate who looked odd only because of him drops out. Stop when no candidate is left.
+
+- A shift with no `1551` second keeps the position listed. Only `1551` seconds, and the empty-net seconds the competition step also scores, read a position, so this affects only empty-net seconds in a flipped game.
+- Deployed starts are a check, not an input: the tests and the release's measurement count the deployed starts whose side doesn't have exactly two defensemen after the fix.
+
+**What the rule finds.** 51 skater-games: 33 in 2025-26 and 18 in 2026-27. Every flipped shift but one is at least 90% odd.
+
+| Skater | Listed | Season | Games | Notes |
+|---|---|---|---|---|
+| Ian Moore, ANA | D | 2025-26 | 24 | 21 mostly at forward; 3 with 2:19 to 5:08 at forward (2025-10-19, 12-01, 12-03). |
+| Adrian Kempe, LAK | F | 2025-26 | 4 | 2:12 to 3:40 at defense, late in each game. |
+| Emil Andrae, PHI | D | 2025-26 | 2 | |
+| Arber Xhekaj, MTL; Olen Zellweger, ANA; Sam Lafferty, CHI (F to D) | | 2025-26 | 1 each | Zellweger and Moore both at forward on 2026-04-07. |
+| Tyrel Bauer, WPG | D | 2026-27 | 10 | From 2026-11-01 to 12-12. |
+| Victor Hedman, TBL | D | 2026-27 | 6 | 2026-12-12 to 12-20; 12-17 is 8:30 at forward and 3:54 at defense. |
+| Max Crozier, TBL; Kyle Capobianco, DAL | D | 2026-27 | 1 each | Crozier at forward for most of the second and third on 2026-11-08, which is why Hedman read 23% that day. |
+
+- **What changes in such a game.** With the listed positions, game 2026020578 has TBL starts with three listed defensemen in 3 of 12 DZ, 6 of 17 NZ, and 4 of 14 OZ. With the rule, all 43 have exactly two. Hedman's main trio on 2026-12-20 is Hedman, Girgensons, and Mikheyev, 8:36 together.
+- **Each affected game goes from about 87% of `1551` side-seconds with two defensemen to about 99%**, the league's level.
+- **Season splits.** Moore 2025-26: 25% of his 5v5 time at forward. Hedman 2026-27: 17%. Bauer 2026-27: 24%.
+
+### The cutoffs tested (D197)
+
+| Gate | 2025-26 skater-games | 2026-27 | What changes |
+|---|---|---|---|
+| Game share at least 50%, 2:00 odd | 26 | 17 | Misses Moore's and Kempe's partial games, and Crozier. |
+| Share ordering, 2:00 flipped, shifts 75% odd | 33 | 18 | Recommended. |
+| Same, shifts 50% odd | 36 | 18 | Adds Marner, Laferriere, and Celebrini, each one long shift that isn't clean. |
+| Same, 1:30 flipped | 35 | 20 | Adds Bauer on 2026-10-30 (1:56), Nylander, Chatfield, Laferriere. |
+| Same, 1:00 flipped | 112 | 58 | Mostly one or two shifts after a penalty or a change; noise. |
+
+### How the position carries (D198)
+
+- The unit is the skater's shift, as measured above. Between faceoffs, he keeps the position of the shift he's in; a new shift is decided afresh.
+- Not anchored to faceoffs: about half of a flagged skater's shifts hold no deployed start, and where they do, the start agrees with the seconds.
+- A shift that switches mid-way (3 of 678) gets the position of most of its seconds. Splitting a shift isn't worth the rule it needs.
+
+### Game position and season position (D199)
+
+- **Game position:** the position with most of a skater's 5v5 seconds in the game. Each skater keeps one competition row per game, so every per-game table stays one row per skater.
+- **Per-second numbers follow the shift.** Lines and pairs, line numbers, quality of competition, and the opponents' positions in everyone's quality of competition read the position at each second.
+- **Line number and deployment score** are for the game position, from the seconds at that position. A score that adds a defenseman's points (12 minus the opposing lines) to a forward's (8 minus the opposing pairs) has no meaning.
+- **Season position:** the position with most of his 5v5 seconds over the games selected. Moore 2025-26, Hedman and Bauer 2026-27 stay defensemen; the player page shows the split, such as "D, 25% of 5v5 at F".
+- **The elite models and wPPI** take each skater-game at its game position, so Moore's 21 forward games count as forward games. Each model's gate (10 games) applies per position.
+
+### Storage (D200)
+
+- **`generated/positions/<gameId>.csv`**, written by `compute_competition.py` for every game: `playerId`, `period`, `start`, `end` (seconds into the period, inclusive), `position`. Only the stretches played away from the listed position, so most files hold only the header; the file's presence says the game was checked.
+- **The competition CSV and table:** `position` becomes the game position. New: `listed_position`, and `fwd_seconds` and `def_seconds`, the `1551` seconds at each.
+- **`positions_5v5`**, a new `league.db` table loaded from the position files, for the game page's mark and for checks.
+- **`units_5v5` and `starts_5v5`:** `build_onice_5v5_table` applies the position files to each second before `units_for_game`. Starts don't read a position.
+- The faceoff takers come from the plays JSON that `run_game` already loads, so the step reads nothing new.
+- The pages leave the mark out when a season's `league.db` has no `positions_5v5`, as for 2024-25 and earlier.
+
+### The pages (D200)
+
+- **Game page.** A skater who played away from his listed position appears in the table of his game position, with a mark and his time at each, such as "F 8:30 · D 3:54 (listed D)".
+- **Player page.** The season position and the split; the game log marks out-of-position games.
+- **Skaters, team, teams, and home.** The season position in place of `first` or `MAX` of the competition rows.
+- **Glossary.** "Position played": the rule in a sentence, and that it reads 5v5 lineups, not what the coach called the position.
+
+### Seasons and the rescore (D201)
+
+- The daily run reads only new games, so existing games change only when rescored.
+- The pipeline change lands in one commit, after the build time is measured on a scratch copy of 2026, and only on a day oiler can run the rescore before the next 05:00 run.
+- On mininet, in `~/nhl`, with the settings from `~/.config/nhl/pipeline.env` exported, for each of 2025 and 2026 (N is the season's boxscore count):
+
+  ```bash
+  ~/.local/bin/uv run --no-sync python pipeline/competition/compute_competition.py 1 <N> <season>
+  ~/.local/bin/uv run --no-sync python pipeline/build_dbs/build_league_db.py <season>
+  ~/.local/bin/uv run --no-sync python pipeline/publish_data.py
+  ```
+
+  The exact commands go in the release's step list once measured. `build_league_db.py` logs elite additions and removals, which the rescore will produce.
+- 2024-25 and earlier keep listed positions until their next rebuild; `docs/data-limitations.md` says so.
+- The browser changes need one Fly deploy, with oiler's approval.
+
+### What the method can't see
+
+- A skater who moves position on a line that has two other skaters also playing out of position. None found.
+- Positions within a forward line (center or wing) and side (left or right defense).
+- Seconds at strengths other than 5v5. Power-play and penalty-kill units mix positions by design.
+- Where three listed defensemen are on together and different ones play forward on different shifts, the rule gives every such shift to the one with the highest share. None found.
+
+### Order of work
+
+1. `positions_played` and its tests: one per rule, including the teammate drop-out, the faceoff, a shift with no `1551` second, and the 2:00 gate.
+2. `compute_competition.py` reads the position at each second; tests that a flipped skater's line number, deployment score, and opponents' quality of competition follow it.
+3. The build: position files into `units_5v5` and `positions_5v5`. Measure the whole step on a scratch copy of 2026 (`NHL_DATA_DIR`), and check the 51 skater-games and the deployed-start count.
+4. The pages and the glossary, checked locally against a scratch `league.db`.
+5. Commit and push, then oiler runs the rescore on mininet; then the deploy, with approval.
+6. Revisit whether the glossary should say unit counts don't add up to a team's total (`ROADMAP.md`, "Found since").
+
+## Human test
+
+To write once D197 to D201 are answered.
+
+## Results
+
+## Close-out
+
+- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
+- [ ] The version added to `CHANGELOG.md`
+- [ ] The milestone's row and log entry added to `docs/history.md`
+- [ ] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
+- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
