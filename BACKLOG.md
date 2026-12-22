@@ -38,6 +38,7 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 - **Stat glossary:** collapsed by default, and opens when clicked. The skaters page's "Jump to glossary" link has to open it too.
 - **Team page, game log:** the date, such as 2026-09-29, also links to the game page, as "View" does now.
 - **Game page, player tables:** each player's name in the upper section links to the player page, as names in "5v5 lines and pairs" already do.
+- **Games page, one team's games:** the filters pick a home team or an away team, but not every game one team played. Today that takes the team page's game log. Added 2026-12-22.
 
 ### `fetch_players` times out in most daily runs
 
