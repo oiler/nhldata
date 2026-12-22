@@ -17,7 +17,9 @@ The project is past its first release: `docs/history.md` lists the releases thro
 
 **Want:** The position each skater played on each 5v5 shift, from deployed starts (three forwards and two defensemen at a faceoff the coach chose) and from who he's on the ice with, since a skater can play both positions in one game. Everything that reads a position uses it, and the game page marks it. `docs/versions/3.9.0/README.md`, "Next," has the outline.
 
-**Depends on:** deployed starts.
+**Depends on:** deployed starts, shipped in v3.9.0.
+
+**Found since (2026-12-22):** Hedman played forward again on 2026-12-17 and 2026-12-20 (game 2026020578: 3 of TBL's 12 DZ starts had three listed defensemen on the ice). In such a game the pair table credits each of those starts to all three pairs and no trio gets them, so the unit tables' DZ totals (5 for trios, 18 for pairs) don't match the team's 12. After this release, revisit whether the glossary should say that unit counts don't add up to a team's total, since units under 20 seconds together aren't listed (oiler, 2026-12-22).
 
 ### Rebuild the games the NHL corrected
 
