@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.9.0] - 2026-12-22
+### Added
+- Deployed starts: OZ, NZ, and DZ, the 5v5 faceoffs a skater was on the ice
+  for, by zone from his team's side. After an icing, the faceoff doesn't count
+  for the team that iced, which can't change players (NHL Rule 81.1). Shown on
+  each game page, for skaters and for lines and pairs, on the player page's
+  summary and game log, and on the skaters leaderboard, for 2025-26 and 2026-27.
+- A glossary entry for deployed starts, which explains why they differ from
+  other sites' zone starts.
+
 ## [3.8.0] - 2026-12-20
 ### Added
 - A second daily job on mininet, at 16:00, fetches the last 7 days' games again

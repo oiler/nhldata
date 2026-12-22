@@ -2,18 +2,12 @@
 
 Planned work, in order. When a milestone finishes, it moves to `docs/history.md`.
 
-The project is past its first release: `docs/history.md` lists the releases through v3.8.0. This file holds only the work that's planned next.
+The project is past its first release: `docs/history.md` lists the releases through v3.9.0. This file holds only the work that's planned next.
 
-- **Current milestone:** Deployed starts (v3.9.0). Then the position played, shift by shift (v3.10.0), and then the corrections rebuild, which waits for about two weeks of the re-check's log, until about 2027-01-02 (D195).
+- **Current milestone:** The position played, shift by shift (v3.10.0). Then the corrections rebuild, which waits for about two weeks of the re-check's log, until about 2027-01-02 (D195).
 - **Order:** set by oiler on 2026-11-17 (Decision Queue D37 and D40). The season toggle ships on the current code layout, the code restructure follows as its own release, and the daily pipeline moves machines after that. The Dependabot fix, added at high priority on 2026-11-17, was folded into v3.1.0 the same day.
 
 ## Milestones
-
-### Deployed starts
-
-**Added:** 2026-12-21 (D194, D195)
-
-**Want:** For each skater and game, the 5v5 faceoffs he was on the ice for, as OZ, NZ, and DZ, leaving out the icing team's faceoff after an icing. On the game page, the player page, and the skaters leaderboard, with a glossary entry. `docs/versions/3.9.0/README.md` is the design.
 
 ### The position played, shift by shift
 

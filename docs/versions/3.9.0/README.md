@@ -2,11 +2,13 @@
 
 **Created:** 2026-12-21 15:07
 
+**Last modified:** 2026-12-22 09:17
+
 The first part of the Hedman position fix. For each skater and game, the 5v5 faceoffs he was on the ice for, by zone: offensive (OZ), neutral (NZ), and defensive (DZ). The team that iced the puck doesn't count the faceoff that follows, because it couldn't change its players. The stat is named "deployed starts" so it isn't read as the zone starts other sites publish, which count every faceoff. The next release uses it to find the position each skater played, shift by shift.
 
 Rulings: D194 (the definition, agreed in chat on 2026-12-21), D195 (this release and the position fix go ahead of the corrections rebuild), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data).
 
-**Status:** design signed off 2026-12-21. In build.
+**Status:** shipped 2026-12-22 as Fly v47. Signed off and built 2026-12-21.
 
 ## What the release changes
 
@@ -101,10 +103,23 @@ To design after this release ships, from the backlog item "Detect a skater playi
 
 ## Results
 
+### Deploy and human test, 2026-12-22
+
+- **Run by:** Claude, with oiler's approval of the deploy. oiler rebuilt 2025-26 on mininet and logged Fly in again.
+- **Result:** Passed.
+  - The 05:00 run built `starts_5v5` for 2026-27 (21,192 rows) and published it. oiler's rebuild of 2025-26 on mininet added 47,172 rows over its 1,312 games, and Claude republished the set from mininet (`20261222T141310Z`), whose manifest lists the rebuilt 2025 `league.db`.
+  - `fly deploy --remote-only --no-cache` made release v47, after a fresh mirror and `sync-runtime-data.sh`, so the baked copy holds both seasons' tables.
+  - Live, in headless Chrome: data through 2026-12-21; OZ, NZ, and DZ in all 8 tables of the game page for 2026020540 and of 2025020091, on Hedman's player page, and on the skaters leaderboard; the glossary entry "OZ, NZ, DZ" cites Rule 81.1. No console errors beyond the known Bootstrap one.
+  - Step 2, in 2026020540: TBL had 9 5v5 faceoffs in its own zone, 1 right after its own icing, and 8 DZ starts; PIT had 18, 3, and 15. TBL's 18 OZ starts are PIT's 15 DZ plus its 3 icings.
+- **Found:**
+  - Fly's login had expired. Inside Claude Code's sandbox every `fly` command reports that anyway, so the check runs outside it; oiler logged in from a separate terminal.
+  - A command over SSH to mininet needs uv's full path, `~/.local/bin/uv`, because a non-interactive shell doesn't read the profile that puts it on `PATH`.
+- **Changed:** Nothing.
+
 ## Close-out
 
-- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
-- [ ] The version added to `CHANGELOG.md`
-- [ ] The milestone's row and log entry added to `docs/history.md`
-- [ ] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
-- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
+- [x] Every file in this folder listed under "This folder" (the folder holds only this README), and the human test recorded under "Results"
+- [x] The version added to `CHANGELOG.md`
+- [x] The milestone's row and log entry added to `docs/history.md`
+- [x] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
+- [x] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
