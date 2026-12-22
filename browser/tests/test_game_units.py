@@ -138,3 +138,8 @@ def test_player_tables_show_deployed_starts_with_zero_for_a_skater_with_none(lea
     table = game._make_position_table(merged, "F")
     assert {"OZ", "NZ", "DZ"} <= set(_column_names(table))
     assert "OZ" not in _column_names(game._make_position_table(players, "F"))
+
+
+def test_a_game_with_no_player_rows_is_left_as_it_is():
+    starts = pd.DataFrame([{"playerId": 1, "oz": 1, "nz": 0, "dz": 0}])
+    assert game.add_starts(pd.DataFrame(), starts).empty

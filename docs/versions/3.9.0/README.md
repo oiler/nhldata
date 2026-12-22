@@ -116,6 +116,11 @@ To design after this release ships, from the backlog item "Detect a skater playi
   - A command over SSH to mininet needs uv's full path, `~/.local/bin/uv`, because a non-interactive shell doesn't read the profile that puts it on `PATH`.
 - **Changed:** Nothing.
 
+### A test failure found after tagging, 2026-12-22
+
+- **Found:** The release commit was tagged with one test failing on the laptop, `test_game_page_links_to_its_plays` in `browser/tests/test_season_pages.py`. The script that ran the tests piped them through `tail`, which hid the failure from `set -e`. The test fakes the game page's queries, but `has_table` reads the real `league.db`, which gained `starts_5v5` with the morning's mirror; `add_starts` then merged into a player frame with no columns. The live page always has player rows, and the live check rendered it.
+- **Changed:** `add_starts` leaves an empty player frame as it is, with a test in `browser/tests/test_game_units.py`, in the commit after the tag. 593 tests pass.
+
 ## Close-out
 
 - [x] Every file in this folder listed under "This folder" (the folder holds only this README), and the human test recorded under "Results"

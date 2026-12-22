@@ -127,7 +127,7 @@ def load_starts(gid, season):
 
 def add_starts(players, starts):
     """The players with their deployed starts, 0 for a skater on for no counted faceoff."""
-    if starts is None:
+    if starts is None or players.empty:
         return players
     out = players.merge(starts, on="playerId", how="left")
     out[["oz", "nz", "dz"]] = out[["oz", "nz", "dz"]].fillna(0).astype(int)
