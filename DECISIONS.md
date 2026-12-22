@@ -228,3 +228,28 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 - **Ruling:** v3.9.0, deployed starts, then v3.10.0, the position played shift by shift, then "Rebuild the games the NHL corrected," then the browser changes from 2026-12-19.
 - **Why:** The rebuild waits for about two weeks of the re-check's log anyway, and the position fix corrects numbers that are wrong on the site now.
 - **Changes:** the order in `ROADMAP.md`, where the rebuild was the current milestone.
+
+### D197 (2026-12-22): When a skater played out of position on a shift
+
+- **Ruling:** A shift (a skater's unbroken stretch on the ice within a period) flips to the other position when at least 75% of its `1551` seconds have a lineup that's odd for him (three defensemen counting him at D, or one or none at F), or when a listed defenseman took a faceoff in it. A shift with no `1551` second keeps the listed position. A skater qualifies when his flipped shifts hold at least 2:00 of `1551` time in the game. Candidates are applied highest share of odd seconds first, recounting after each. `docs/versions/3.10.0/README.md` is the design.
+- **Why:** oiler accepted the recommendation, 2026-12-22. Measured on the mirror: 51 skater-games over 2025-26 and 2026-27, all plausible; a game-share cutoff alone flags teammates and misses partial games, and a 1:00 minimum triples the count with noise.
+
+### D198 (2026-12-22): The position is decided per shift
+
+- **Ruling:** Each shift is decided on its own seconds. Deployed starts are the release's check, not an input.
+- **Why:** oiler accepted the recommendation, 2026-12-22. The lineup at a deployed start agreed with the shift's seconds in 317 of 318 flagged shifts that held one, and about half of the shifts hold none.
+
+### D199 (2026-12-22): Game position and season position
+
+- **Ruling:** A skater's game position is the one with most of his 5v5 seconds in the game; line number and deployment score are for that position, from its seconds. Lines and pairs and quality of competition read the position at each second. His season position is the one with most of his 5v5 seconds over the games selected, and the player page shows the split. The elite models and wPPI take each game at its game position.
+- **Why:** oiler accepted the recommendation, 2026-12-22. A deployment score that mixes the forward and defense formulas has no meaning, and two rows per skater would split small samples.
+
+### D200 (2026-12-22): Where the position is stored and shown
+
+- **Ruling:** `compute_competition.py` writes `generated/positions/<gameId>.csv`, the stretches away from the listed position. The competition `position` becomes the game position, with new `listed_position`, `fwd_seconds`, and `def_seconds`. `league.db` gains `positions_5v5`, and `units_5v5` uses the position at each second. The game page shows a skater in his game position's table with his time at each; the player page shows the season position and split; the skaters, team, teams, and home pages use the season position; the glossary gains "Position played."
+- **Why:** oiler accepted the recommendation, 2026-12-22. Changing what `position` means makes the elite models, wPPI, and the game page follow without edits.
+
+### D201 (2026-12-22): The rescore
+
+- **Ruling:** oiler rescores all of 2025-26 and 2026-27 on mininet the day the pipeline change lands, before the next 05:00 run: `compute_competition.py` over the season, `build_league_db.py`, then a publish. 2024-25 and earlier keep listed positions until their next rebuild, noted in `docs/data-limitations.md`.
+- **Why:** oiler accepted the recommendation, 2026-12-22. A flip changes both teams' numbers in the game and the elite models are season-wide, so a whole season is one command with no list of games to get wrong.

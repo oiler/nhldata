@@ -2,15 +2,15 @@
 
 **Created:** 2026-12-22 10:43
 
+**Last modified:** 2026-12-22 16:40
+
 The second part of the Hedman position fix, and the current milestone in `ROADMAP.md`. For each skater and each of his shifts in a game, the position he played, forward or defense, found from who he was on the ice with and from the faceoffs he took. Lines and pairs, line numbers, quality of competition, deployment score, the elite models, and wPPI read that position instead of the roster's, and the game page shows when a skater played out of position. 2025-26 and 2026-27 are rescored.
 
-Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D177 (lines and pairs), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data). Open: D197 to D201 in the Decision Queue.
+Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D177 (lines and pairs), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data). D197 to D201 (the rule, per shift, game and season position, storage and pages, the rescore), all accepted by oiler on 2026-12-22.
 
-**Status:** design, waiting for oiler's sign-off. No code yet.
+**Status:** signed off 2026-12-22; step 1 built.
 
 ## What the release changes
-
-Planned, pending D200.
 
 | Path | What it is |
 |---|---|
@@ -21,6 +21,12 @@ Planned, pending D200.
 | `browser/pages/game.py`, `player.py`, `skaters.py`, `team.py`, `teams.py`, `home.py`, `browser/filters.py` | The game position and the season position (D199), and the out-of-position mark on the game page. |
 | `browser/glossary.py`, `GLOSSARY.md` | "Position played." |
 | `docs/data-limitations.md` | What the method can't see. |
+
+## Progress
+
+- **Step 1, the rule (2026-12-22).** `positions_played`, `faceoff_takers`, and `position_at` in `pipeline/competition/positions.py`, not called by the pipeline yet. 13 tests in `pipeline/competition/tests/test_positions.py`.
+  - Each of 10 mutations, one per condition of the rule, turns its named test red: the 75% share, the 2:00 minimum, the faceoff, the faceoff only for a listed defenseman, no flip without a `1551` second, highest share first, the recount, the shift's end at a period break, and the odd lineup for each position. A first run of the mutations was invalid, because Python reused cached bytecode between two mutations of the same length; the rerun had caching off.
+  - Over the mirror, from the plays JSON and the timelines, it finds the same 33 skater-games in 2025-26 and 18 in 2026-27 as the prototype, in about 45 ms a game with parsing.
 
 ## Design
 
