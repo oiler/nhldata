@@ -83,6 +83,10 @@ Publicly corroborated by [Puck Over the Glass, "A Brief History of NHL Play-by-P
 
 **Decision (2026-08-11): accept the gap.** The five games have no timeline, so goalie-games in them carry `NaN` 5v5 TOI — distinct from the `0` written for a goalie who played but saw no 5v5. That affects 10 of 2818 2021 goalie-games (0.35%) across 8 goalies. One goalie, Keith Kinkaid (`8476234`), played exactly one 2021 game and it is `2021020452`, so his entire 2021 5v5 season is NULL; he falls below the 1200s eligibility gate regardless. NaN is the honest representation of ice time NHL does not have, and no tolerance was added to the validator.
 
+## Positions before 2025-26 are the roster's
+
+From v3.10.0, the position each skater played is found shift by shift (`GLOSSARY.md`, "Position played") for 2025-26 and 2026-27. 2024-25 and earlier keep the roster's position until each season's competition step is run again, so a skater who played out of position there is counted at his listed position. The rule can't see a change of position on a shift where two other skaters on his side are also out of position, and it gives every shift with three listed defensemen to the one who's odd for the largest share of his time.
+
 ## Timelines pad overtime to five minutes
 
 A regular-season timeline always holds 300 seconds of overtime when the game went to overtime. After an overtime winner, the remaining seconds carry situation code `0000` (nobody on the ice), and so does the goal's own second, because every shift ends there. 58 of the first 435 games of 2026-27 have these seconds. They don't count toward any 5v5 stat, since `0000` isn't `1551`, but the public `timelines.parquet` carries them. The `/plays` page shows a goal's skaters from the last second that has players on the ice. Found 2026-12-14; `BACKLOG.md` has the item.

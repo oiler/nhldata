@@ -160,3 +160,16 @@ def test_the_build_writes_an_empty_units_table_when_no_game_has_a_timeline(tmp_p
     pd.DataFrame(columns=["gameId", "playerId", "position", "team"]).to_sql("competition", conn, index=False)
     bl.build_onice_5v5_table(conn)
     assert list(pd.read_sql("SELECT * FROM units_5v5", conn).columns) == bl.UNIT_COLUMNS
+
+
+def test_a_defenseman_flipped_to_forward_forms_a_trio_not_a_pair():
+    # v3.10.0: 33, listed D, plays forward with 21 and 22 for 30 seconds.
+    timeline = _rows(30, away=[21, 22, 33, 31, 32])
+    flips = {(1, s): {33: "F"} for s in range(30)}
+    out = units_for_game(pd.DataFrame(columns=_EV), timeline, 7, POS, TEAM, flips=flips)
+    assert _row(out, 21, 22, 33) is not None and _row(out, 21, 22, 33).kind == "F"
+    assert _row(out, 31, 33) is None and _row(out, 32, 33) is None
+    assert _row(out, 31, 32).seconds == 30
+    # Without the flips, the listed positions give three pairs and no trio.
+    plain = _units(timeline)
+    assert _row(plain, 21, 22, 33) is None and _row(plain, 31, 33) is not None

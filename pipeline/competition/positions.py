@@ -157,3 +157,51 @@ def position_at(stretches: List[dict], listed: Dict[int, str]) -> Callable[[int,
         return listed.get(pid, "F")
 
     return pos
+
+
+def row_positions(timeline_rows: List[dict], listed: Dict[int, str],
+                  stretches: List[dict]) -> List[Dict[int, str]]:
+    """The positions at each timeline row: `listed`, with each stretch applied.
+
+    Rows outside every stretch share the `listed` dict itself, so don't change
+    what this returns.
+    """
+    by_second: Dict[Tuple[int, int], Dict[int, str]] = {}
+    for s in stretches:
+        for second in range(int(s["start"]), int(s["end"]) + 1):
+            by_second.setdefault((int(s["period"]), second), {})[int(s["playerId"])] = s["position"]
+    out = []
+    for row in timeline_rows:
+        changes = by_second.get((int(row["period"]), int(row["secondsIntoPeriod"])))
+        out.append({**listed, **changes} if changes else listed)
+    return out
+
+
+def seconds_by_position(timeline_rows: List[dict],
+                        positions_by_row: List[Dict[int, str]]) -> Dict[int, Dict[str, int]]:
+    """{playerId: {"F": seconds, "D": seconds}} over the 1551 rows."""
+    out: Dict[int, Dict[str, int]] = {}
+    for row, pos in zip(timeline_rows, positions_by_row):
+        if row.get("situationCode") != "1551":
+            continue
+        for col in ("awaySkaters", "homeSkaters"):
+            if row.get(col):
+                for p in row[col].split("|"):
+                    pid = int(p)
+                    position = pos.get(pid, "F")
+                    if position in _OTHER:
+                        counts = out.setdefault(pid, {"F": 0, "D": 0})
+                        counts[position] += 1
+    return out
+
+
+def game_positions(listed: Dict[int, str], seconds: Dict[int, Dict[str, int]]) -> Dict[int, str]:
+    """Each skater's game position: the one with most of his 1551 seconds (D199).
+
+    A tie, or no 1551 second, keeps the listed position.
+    """
+    out = dict(listed)
+    for pid, counts in seconds.items():
+        if counts["F"] != counts["D"]:
+            out[pid] = "F" if counts["F"] > counts["D"] else "D"
+    return out

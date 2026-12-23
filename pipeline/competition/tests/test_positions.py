@@ -118,3 +118,22 @@ def test_faceoff_takers_from_plays():
          "details": {"hittingPlayerId": 5}},
     ]}
     assert faceoff_takers(plays) == {(2, 65): {11, 111}}
+
+
+def test_row_positions_apply_each_stretch():
+    from pipeline.competition.positions import row_positions
+    timeline = rows((3, (1, 2, 5, 12, 13)))
+    by_row = row_positions(timeline, LISTED, [{"playerId": 5, "period": 1, "start": 1, "end": 1, "position": "F"}])
+    assert [r[5] for r in by_row] == ["D", "F", "D"]
+    assert by_row[0] is LISTED
+
+
+def test_the_game_position_is_the_one_with_most_5v5_seconds():
+    from pipeline.competition.positions import game_positions, row_positions, seconds_by_position
+    stretch = [{"playerId": 5, "period": 1, "start": 0, "end": 60, "position": "F"}]
+    timeline = rows((61, (1, 2, 5, 12, 13)), (60, (5, 2, 11, 12, 13)), (30, (5, 2, 11, 12, 13), "1541"))
+    seconds = seconds_by_position(timeline, row_positions(timeline, LISTED, stretch))
+    assert seconds[5] == {"F": 61, "D": 60}  # the 1541 seconds don't count
+    assert game_positions(LISTED, seconds)[5] == "F"
+    # A tie keeps the listed position.
+    assert game_positions(LISTED, {5: {"F": 60, "D": 60}})[5] == "D"

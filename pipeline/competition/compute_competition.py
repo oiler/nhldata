@@ -19,7 +19,11 @@ import sys
 from itertools import combinations as _combinations
 from pathlib import Path
 from pipeline.paths import data_dir
-from typing import Dict, List, Set, Tuple
+from pipeline.competition.positions import (
+    STRETCH_COLUMNS, faceoff_takers, game_positions, positions_played, row_positions,
+    seconds_by_position,
+)
+from typing import Dict, List, Optional, Set, Tuple
 
 DATA_DIR = data_dir()
 SCORED_SITUATIONS = {"1551", "0651", "1560"}
@@ -131,19 +135,22 @@ def score_game_pct(
     positions: Dict[int, str],
     teams: Dict[int, str],
     top_comp: Dict[str, Dict[str, Set[int]]],
+    by_row: Optional[List[Dict[int, str]]] = None,
 ) -> Dict[int, dict]:
     """
     For every skater in every 5v5 second, compute the fraction of opposing
     forwards who are top-6 and opposing defensemen who are top-4 by game TOI.
+    `by_row` gives the positions at each row (v3.10.0); without it, `positions`.
 
     Returns:
         {playerId: {"pct_vs_top_fwd": float, "pct_vs_top_def": float}}
     """
     accum: Dict[int, dict] = {}
 
-    for row in rows:
+    for i, row in enumerate(rows):
         if row["situationCode"] not in SCORED_SITUATIONS:
             continue
+        here = by_row[i] if by_row is not None else positions
 
         away = [int(p) for p in row["awaySkaters"].split("|")] if row.get("awaySkaters") else []
         home = [int(p) for p in row["homeSkaters"].split("|")] if row.get("homeSkaters") else []
@@ -163,8 +170,8 @@ def score_game_pct(
                 continue
             opp_top = top_comp.get(opp_team, {"top_fwd": set(), "top_def": set()})
 
-            opp_fwds = [p for p in opponents if positions.get(p, "F") == "F"]
-            opp_defs = [p for p in opponents if positions.get(p, "F") == "D"]
+            opp_fwds = [p for p in opponents if here.get(p, "F") == "F"]
+            opp_defs = [p for p in opponents if here.get(p, "F") == "D"]
 
             if opp_fwds:
                 top_count = sum(1 for p in opp_fwds if p in opp_top["top_fwd"])
@@ -190,10 +197,12 @@ def score_game(
     rows: List[dict],
     toi: Dict[int, int],
     positions: Dict[int, str],
+    by_row: Optional[List[Dict[int, str]]] = None,
 ) -> Dict[int, dict]:
     """
     For every skater in every 5v5 second, accumulate the mean opposing
-    forward and defense TOI.
+    forward and defense TOI, by the opponents' positions at that second
+    (`by_row`, v3.10.0; without it, `positions`).
 
     Returns:
         {playerId: {"side": "home"|"away", "comp_fwd": float, "comp_def": float}}
@@ -201,9 +210,10 @@ def score_game(
     # accum[playerId] = {"side": str, "fwd_vals": [...], "def_vals": [...]}
     accum: Dict[int, dict] = {}
 
-    for row in rows:
+    for i, row in enumerate(rows):
         if row["situationCode"] not in SCORED_SITUATIONS:
             continue
+        here = by_row[i] if by_row is not None else positions
 
         away = [int(p) for p in row["awaySkaters"].split("|")] if row.get("awaySkaters") else []
         home = [int(p) for p in row["homeSkaters"].split("|")] if row.get("homeSkaters") else []
@@ -218,8 +228,8 @@ def score_game(
             if player_id not in accum:
                 accum[player_id] = {"side": side, "fwd_vals": [], "def_vals": []}
 
-            opp_fwd = [toi.get(p, 0) for p in opponents if positions.get(p, "F") == "F"]
-            opp_def = [toi.get(p, 0) for p in opponents if positions.get(p, "F") == "D"]
+            opp_fwd = [toi.get(p, 0) for p in opponents if here.get(p, "F") == "F"]
+            opp_def = [toi.get(p, 0) for p in opponents if here.get(p, "F") == "D"]
 
             if opp_fwd:
                 accum[player_id]["fwd_vals"].append(sum(opp_fwd) / len(opp_fwd))
@@ -349,8 +359,18 @@ def write_output(game_id: str, season: str, scores: Dict[int, dict],
                  positions: Dict[int, str],
                  teams: Dict[int, str],
                  line_numbers: Dict[int, int] = None,
-                 deployment_scores: Dict[int, int] = None) -> Path:
-    """Write per-player competition scores to CSV."""
+                 deployment_scores: Dict[int, int] = None,
+                 listed: Dict[int, str] = None,
+                 seconds: Dict[int, Dict[str, int]] = None) -> Path:
+    """Write per-player competition scores to CSV.
+
+    `positions` are the game positions and `listed` the roster's (v3.10.0);
+    `seconds` gives each skater's 1551 seconds at each position.
+    """
+    if listed is None:
+        listed = positions
+    if seconds is None:
+        seconds = {}
     if line_numbers is None:
         line_numbers = {}
     if deployment_scores is None:
@@ -368,6 +388,9 @@ def write_output(game_id: str, season: str, scores: Dict[int, dict],
             "playerId":         pid,
             "team":             teams.get(pid, ""),
             "position":         pos,
+            "listed_position":  listed.get(pid, pos),
+            "fwd_seconds":      seconds.get(pid, {}).get("F", 0),
+            "def_seconds":      seconds.get(pid, {}).get("D", 0),
             "toi_seconds":      toi.get(pid, 0),
             "total_toi_seconds": total_toi.get(pid, 0),
             "comp_fwd":         round(data["comp_fwd"], 2),
@@ -392,6 +415,7 @@ def write_output(game_id: str, season: str, scores: Dict[int, dict],
         "height_in", "weight_lbs", "heaviness",
         "weighted_forward_heaviness", "weighted_defense_heaviness", "weighted_team_heaviness",
         "line_number", "deployment_score",
+        "listed_position", "fwd_seconds", "def_seconds",
     ]
     with open(out_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -404,18 +428,22 @@ def write_output(game_id: str, season: str, scores: Dict[int, dict],
 def assign_forward_lines(
     rows: List[dict],
     team_fwd_ids: set,
+    by_row: Optional[List[Dict[int, str]]] = None,
 ) -> Dict[int, int]:
     """Greedy forward line detection for one team.
 
     Args:
         rows: all timeline row dicts for the game
-        team_fwd_ids: set of INTEGER player IDs who are forwards for this team
+        team_fwd_ids: set of INTEGER player IDs who are forwards for this team;
+            with `by_row` (v3.10.0), every skater of the team, and a second
+            counts those at forward then
 
     Returns:
         {player_id: line_number}  line_number is 1–4; every ID in team_fwd_ids is present.
     """
     combo_seconds: Dict[tuple, int] = {}
-    for row in rows:
+    team_ids = team_fwd_ids
+    for i, row in enumerate(rows):
         if row.get("situationCode") != "1551":
             continue
         on_ice: set = set()
@@ -424,7 +452,7 @@ def assign_forward_lines(
             if raw:
                 for pid_str in raw.split("|"):
                     pid = int(pid_str)
-                    if pid in team_fwd_ids:
+                    if pid in team_ids and (by_row is None or by_row[i].get(pid, "F") == "F"):
                         on_ice.add(pid)
         if len(on_ice) < 3:
             continue
@@ -457,18 +485,22 @@ def assign_forward_lines(
 def assign_defense_pairs(
     rows: List[dict],
     team_def_ids: set,
+    by_row: Optional[List[Dict[int, str]]] = None,
 ) -> Dict[int, int]:
     """Greedy defense pair detection for one team.
 
     Args:
         rows: all timeline row dicts for the game
-        team_def_ids: set of INTEGER player IDs who are defensemen for this team
+        team_def_ids: set of INTEGER player IDs who are defensemen for this team;
+            with `by_row` (v3.10.0), every skater of the team, and a second
+            counts those at defense then
 
     Returns:
         {player_id: pair_number}  pair_number is 1–4; every ID in team_def_ids is present.
     """
     combo_seconds: Dict[tuple, int] = {}
-    for row in rows:
+    team_ids = team_def_ids
+    for i, row in enumerate(rows):
         if row.get("situationCode") != "1551":
             continue
         on_ice: set = set()
@@ -477,7 +509,7 @@ def assign_defense_pairs(
             if raw:
                 for pid_str in raw.split("|"):
                     pid = int(pid_str)
-                    if pid in team_def_ids:
+                    if pid in team_ids and (by_row is None or by_row[i].get(pid, "F") == "D"):
                         on_ice.add(pid)
         if len(on_ice) < 2:
             continue
@@ -510,6 +542,7 @@ def compute_deployment_scores(
     positions: Dict[int, str],
     teams: Dict[int, str],
     line_assignments: Dict[str, Dict[int, int]],
+    by_row: Optional[List[Dict[int, str]]] = None,
 ) -> Dict[int, int]:
     """Compute raw deployment score per defenseman for one game.
 
@@ -528,9 +561,10 @@ def compute_deployment_scores(
     """
     scores: Dict[int, int] = {}
 
-    for row in rows:
+    for i, row in enumerate(rows):
         if row.get("situationCode") != "1551":
             continue
+        here = by_row[i] if by_row is not None else positions
 
         away = [int(p) for p in row["awaySkaters"].split("|")] if row.get("awaySkaters") else []
         home = [int(p) for p in row["homeSkaters"].split("|")] if row.get("homeSkaters") else []
@@ -539,14 +573,14 @@ def compute_deployment_scores(
             [(p, home) for p in away] +
             [(p, away) for p in home]
         ):
-            if positions.get(player_id) != "D":
-                continue
+            if positions.get(player_id) != "D" or here.get(player_id) != "D":
+                continue  # only seconds at his game position count (D199)
 
             opp_team = teams.get(opponents[0], "") if opponents else ""
             if not opp_team:
                 continue
 
-            opp_fwds = [p for p in opponents if positions.get(p, "F") == "F"]
+            opp_fwds = [p for p in opponents if here.get(p, "F") == "F"]
             if len(opp_fwds) != 3:
                 continue  # strict 5v5 only — skip malformed rows
 
@@ -562,6 +596,7 @@ def compute_forward_deployment_scores(
     positions: Dict[int, str],
     teams: Dict[int, str],
     pair_assignments: Dict[str, Dict[int, int]],
+    by_row: Optional[List[Dict[int, str]]] = None,
 ) -> Dict[int, int]:
     """Compute raw deployment score per forward for one game.
 
@@ -580,9 +615,10 @@ def compute_forward_deployment_scores(
     """
     scores: Dict[int, int] = {}
 
-    for row in rows:
+    for i, row in enumerate(rows):
         if row.get("situationCode") != "1551":
             continue
+        here = by_row[i] if by_row is not None else positions
 
         away = [int(p) for p in row["awaySkaters"].split("|")] if row.get("awaySkaters") else []
         home = [int(p) for p in row["homeSkaters"].split("|")] if row.get("homeSkaters") else []
@@ -591,14 +627,14 @@ def compute_forward_deployment_scores(
             [(p, home) for p in away] +
             [(p, away) for p in home]
         ):
-            if positions.get(player_id) != "F":
-                continue
+            if positions.get(player_id) != "F" or here.get(player_id) != "F":
+                continue  # only seconds at his game position count (D199)
 
             opp_team = teams.get(opponents[0], "") if opponents else ""
             if not opp_team:
                 continue
 
-            opp_defs = [p for p in opponents if positions.get(p, "F") == "D"]
+            opp_defs = [p for p in opponents if here.get(p, "F") == "D"]
             if len(opp_defs) != 2:
                 continue  # strict 5v5 only — skip malformed rows
 
@@ -609,20 +645,43 @@ def compute_forward_deployment_scores(
     return scores
 
 
+def write_positions(game_id: str, season: str, stretches: List[dict]) -> Path:
+    """Write the stretches played away from the listed position (v3.10.0, D200).
+
+    Every game gets a file, header only when there are none, so its presence
+    says the game was checked.
+    """
+    out_dir = DATA_DIR / season / "generated" / "positions"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"{game_id}.csv"
+    with open(out_path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=STRETCH_COLUMNS)
+        writer.writeheader()
+        writer.writerows(stretches)
+    return out_path
+
+
 def run_game(game_number: int, season: str) -> Path:
     """Full pipeline for a single game. Returns path to output CSV."""
     game_id = f"{season}{GAME_TYPE}{game_number:04d}"
 
     plays_data = load_plays(season, game_id)
-    positions, teams = build_lookups(plays_data)
+    listed, teams = build_lookups(plays_data)
 
     timeline_rows = load_timeline(season, game_id)
     toi = compute_game_toi(timeline_rows)
     total_toi = compute_total_toi(timeline_rows)
 
-    scores = score_game(timeline_rows, toi, positions)
+    # The position each skater played at each second (v3.10.0, D197-D199).
+    stretches = positions_played(timeline_rows, listed, faceoff_takers(plays_data))
+    write_positions(game_id, season, stretches)
+    by_row = row_positions(timeline_rows, listed, stretches)
+    seconds = seconds_by_position(timeline_rows, by_row)
+    positions = game_positions(listed, seconds)
+
+    scores = score_game(timeline_rows, toi, positions, by_row)
     top_comp = build_top_competition(toi, positions, teams)
-    pct_scores = score_game_pct(timeline_rows, positions, teams, top_comp)
+    pct_scores = score_game_pct(timeline_rows, positions, teams, top_comp, by_row)
 
     for pid in scores:
         if pid in pct_scores:
@@ -644,43 +703,37 @@ def run_game(game_number: int, season: str) -> Path:
         scores[pid]["weighted_defense_heaviness"] = th["def"]
         scores[pid]["weighted_team_heaviness"]    = th["all"]
 
-    # Loop 1 — forward line detection (per team)
-    team_to_fwds: Dict[str, set] = {}
+    # Every skater of each team; the positions by row say who is at F or D each second.
+    team_skaters: Dict[str, set] = {}
     for pid, team in teams.items():
-        if positions.get(pid) == "F":
-            team_to_fwds.setdefault(team, set()).add(pid)
+        if listed.get(pid) in ("F", "D"):
+            team_skaters.setdefault(team, set()).add(pid)
 
-    line_assignments: Dict[str, Dict[int, int]] = {}
-    for team, fwd_ids in team_to_fwds.items():
-        line_assignments[team] = assign_forward_lines(timeline_rows, fwd_ids)
-
-    # Flatten line_numbers: {pid: line_number} for all forwards
-    line_numbers: Dict[int, int] = {}
-    for team_lines in line_assignments.values():
-        line_numbers.update(team_lines)
+    # Loop 1 — forward line detection (per team)
+    line_assignments: Dict[str, Dict[int, int]] = {
+        team: assign_forward_lines(timeline_rows, ids, by_row) for team, ids in team_skaters.items()
+    }
 
     # Loop 2 — deployment scoring for D
     deployment_scores = compute_deployment_scores(
-        timeline_rows, positions, teams, line_assignments
+        timeline_rows, positions, teams, line_assignments, by_row
     )
 
     # Loop 3 — D pair detection (must precede forward deployment scoring)
-    team_to_defs: Dict[str, set] = {}
-    for pid, team in teams.items():
-        if positions.get(pid) == "D":
-            team_to_defs.setdefault(team, set()).add(pid)
+    pair_assignments: Dict[str, Dict[int, int]] = {
+        team: assign_defense_pairs(timeline_rows, ids, by_row) for team, ids in team_skaters.items()
+    }
 
-    pair_assignments: Dict[str, Dict[int, int]] = {}
-    for team, def_ids in team_to_defs.items():
-        pair_assignments[team] = assign_defense_pairs(timeline_rows, def_ids)
-
-    # Store D pair numbers in line_numbers (same column, both positions)
-    for team_pairs in pair_assignments.values():
-        line_numbers.update(team_pairs)
+    # One number per skater: his line at forward or his pair at defense, by his game position.
+    line_numbers: Dict[int, int] = {}
+    for team, ids in team_skaters.items():
+        for pid in ids:
+            source = line_assignments if positions.get(pid) == "F" else pair_assignments
+            line_numbers[pid] = source[team][pid]
 
     # Loop 4 — forward deployment scoring (uses D pair assignments from Loop 3)
     fwd_deployment_scores = compute_forward_deployment_scores(
-        timeline_rows, positions, teams, pair_assignments
+        timeline_rows, positions, teams, pair_assignments, by_row
     )
     deployment_scores.update(fwd_deployment_scores)
 
@@ -688,6 +741,8 @@ def run_game(game_number: int, season: str) -> Path:
         game_id, season, scores, toi, total_toi, positions, teams,
         line_numbers=line_numbers,
         deployment_scores=deployment_scores,
+        listed=listed,
+        seconds=seconds,
     )
 
 

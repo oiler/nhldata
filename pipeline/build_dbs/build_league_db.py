@@ -36,6 +36,7 @@ from pathlib import Path
 import pandas as pd
 
 from browser.metrics import compute_wppi_and_toi_share
+from pipeline.competition.positions import STRETCH_COLUMNS
 from pipeline.paths import season_dir
 
 _season = _sys.argv[1] if len(_sys.argv) > 1 else "2025"
@@ -45,6 +46,7 @@ COMPETITION_DIR = os.path.join(SEASON_DIR, "generated", "competition")
 PLAYERS_CSV = os.path.join(SEASON_DIR, "generated", "players", "csv", "players.csv")
 FLATBOXSCORES_CSV = os.path.join(SEASON_DIR, "generated", "flatboxscores", "boxscores.csv")
 FLATPLAYS_DIR = os.path.join(SEASON_DIR, "generated", "flatplays")
+POSITIONS_DIR = os.path.join(SEASON_DIR, "generated", "positions")
 FIVE_V_FIVE = {"1551"}  # true 5v5 only (both goalies in, 5 skaters per side)
 SCORED_SITUATIONS = {"1551", "0651", "1560"}  # 5v5 + empty-net situations
 
@@ -64,6 +66,51 @@ def build_competition_table(conn):
     # index each update scans every row.
     conn.execute("CREATE INDEX idx_competition_game_player ON competition (gameId, playerId)")
     print(f"  competition: {len(out)} rows from {len(frames)} games")
+
+
+POSITIONS_COLUMNS = ["gameId"] + STRETCH_COLUMNS
+
+
+def build_positions_table(conn):
+    """The stretches each skater played away from his listed position (v3.10.0, D200),
+    from the position files compute_competition writes."""
+    frames = [pd.read_csv(path).assign(gameId=int(os.path.basename(path)[:-4]))
+              for path in sorted(glob.glob(os.path.join(POSITIONS_DIR, "*.csv")))]
+    out = (pd.concat(frames, ignore_index=True)[POSITIONS_COLUMNS] if frames
+           else pd.DataFrame(columns=POSITIONS_COLUMNS))
+    out.to_sql("positions_5v5", conn, if_exists="replace", index=False)
+    print(f"  positions_5v5: {len(out)} stretches from {len(frames)} games")
+
+
+def _listed_positions(conn):
+    """{gameId: {playerId: listed position}}. Competition files from before v3.10.0
+    have no listed_position; their position is the listed one."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(competition)").fetchall()}
+    column = "listed_position" if "listed_position" in cols else "position"
+    out = {}
+    for gid, pid, pos in conn.execute(f"SELECT gameId, playerId, {column} FROM competition"):
+        out.setdefault(gid, {})[pid] = pos
+    return out
+
+
+def _flips_by_game(conn):
+    """{gameId: {(period, second): {playerId: position}}} from positions_5v5; empty
+    when the table is missing."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='positions_5v5'").fetchone():
+        return {}
+    out = {}
+    for gid, pid, period, start, end, pos in conn.execute(
+            "SELECT gameId, playerId, period, start, \"end\", position FROM positions_5v5"):
+        by_second = out.setdefault(gid, {})
+        for second in range(int(start), int(end) + 1):
+            by_second.setdefault((int(period), second), {})[int(pid)] = pos
+    return out
+
+
+def _positions_here(positions, flips, row):
+    """The positions at one timeline row: `positions` with that second's flips."""
+    changes = flips.get((int(row["period"]), int(row["secondsIntoPeriod"]))) if flips else None
+    return {**positions, **changes} if changes else positions
 
 
 def build_players_table(conn):
@@ -423,7 +470,7 @@ def _side_units(skaters, positions):
     return [("F", u) for u in combinations(fwd, 3)] + [("D", u) for u in combinations(dee, 2)]
 
 
-def units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_team_id=None):
+def units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_team_id=None, flips=None):
     """Every 5v5 forward trio and defense pair in one game (v3.7.0, D177).
 
     Counts each unit's 1551 seconds together and its unbroken stretches; a
@@ -434,6 +481,9 @@ def units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_team_
     every member is on the ice at the event's second, and so are deployed
     starts (v3.9.0), which need `home_team_id`. Returns only units with a
     stretch of at least MIN_UNIT_STINT seconds.
+
+    `positions` are the listed ones; `flips`, {(period, second): {playerId:
+    position}}, gives where a skater played the other position (v3.10.0).
     """
     stats = {}  # (kind, unit) -> dict
     run = {}    # unit key -> current stretch length
@@ -446,11 +496,14 @@ def units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_team_
         prev = (period, second)
         present = set()
         if row.get("situationCode") == "1551":
-            text = (row.get("awaySkaters") or "", row.get("homeSkaters") or "")
+            changes = flips.get((period, second)) if flips else None
+            text = (row.get("awaySkaters") or "", row.get("homeSkaters") or "",
+                    tuple(sorted(changes.items())) if changes else ())
             if text not in lineups:
+                here = {**positions, **changes} if changes else positions
                 away = [int(p) for p in text[0].split("|")] if text[0] else []
                 home = [int(p) for p in text[1].split("|")] if text[1] else []
-                away_units, home_units = _side_units(away, positions), _side_units(home, positions)
+                away_units, home_units = _side_units(away, here), _side_units(home, here)
                 lineups[text] = (away_units, home_units, set(away), set(home),
                                  frozenset(away_units) | frozenset(home_units))
             *entry, present = lineups[text]
@@ -517,12 +570,15 @@ def build_onice_5v5_table(conn):
     each skater's deployed starts (starts_5v5, v3.9.0).
 
     One pass over the games, so each timeline is read once. Positions and teams
-    come from the competition table, which is built first.
+    come from the competition table, which is built first, and the position at
+    each second from positions_5v5 (v3.10.0).
     """
     timelines_dir = os.path.join(SEASON_DIR, "generated", "timelines", "csv")
-    comp = pd.read_sql_query("SELECT gameId, playerId, position, team FROM competition", conn)
-    lookups = {gid: (dict(zip(g.playerId, g.position)), dict(zip(g.playerId, g.team)))
+    comp = pd.read_sql_query("SELECT gameId, playerId, team FROM competition", conn)
+    listed = _listed_positions(conn)
+    lookups = {gid: (listed.get(gid, {}), dict(zip(g.playerId, g.team)))
                for gid, g in comp.groupby("gameId")}
+    flips = _flips_by_game(conn)
     # Deployed starts need the home team, because a faceoff's zone is the winner's.
     home_ids = (dict(pd.read_csv(FLATBOXSCORES_CSV, usecols=["id", "homeTeam_id"]).values)
                 if os.path.exists(FLATBOXSCORES_CSV) else {})
@@ -540,7 +596,8 @@ def build_onice_5v5_table(conn):
         frames.append(corsi_for_game(flat_df, timeline_rows, game_id))
         positions, teams = lookups.get(game_id, ({}, {}))
         home_id = home_ids.get(game_id)
-        unit_frames.append(units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_id))
+        unit_frames.append(units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_id,
+                                          flips.get(game_id)))
         start_frames.append(deployed_starts_for_game(flat_df, timeline_rows, game_id, home_id))
     onice = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["gameId", "playerId", "cf", "ca"])
     onice.to_sql("onice_5v5", conn, if_exists="replace", index=False)
@@ -755,15 +812,10 @@ def recompute_pct_vs_elite_fwd(conn):
         return
     elite_set = {r[0] for r in elite_rows}
 
-    # Build per-game lookups from competition table
-    pos_rows = conn.execute(
-        "SELECT gameId, playerId, position FROM competition"
-    ).fetchall()
-    game_positions = {}
-    game_ids = set()
-    for gid, pid, pos in pos_rows:
-        game_ids.add(gid)
-        game_positions.setdefault(gid, {})[pid] = pos
+    # Listed positions per game, and where each skater played the other (v3.10.0)
+    game_positions = _listed_positions(conn)
+    game_ids = set(game_positions)
+    game_flips = _flips_by_game(conn)
 
     timelines_dir = os.path.join(SEASON_DIR, "generated", "timelines", "csv")
     frac_updates = []
@@ -774,7 +826,8 @@ def recompute_pct_vs_elite_fwd(conn):
         if not os.path.exists(timeline_path):
             continue
 
-        positions = game_positions.get(game_id, {})
+        listed = game_positions.get(game_id, {})
+        flips = game_flips.get(game_id)
         frac_accum = {}    # playerId → [fraction, fraction, ...]
         binary_accum = {}  # playerId → [0 or 1, ...]
 
@@ -782,6 +835,7 @@ def recompute_pct_vs_elite_fwd(conn):
             for row in csv.DictReader(f):
                 if row["situationCode"] not in SCORED_SITUATIONS:
                     continue
+                positions = _positions_here(listed, flips, row)
 
                 away = [int(p) for p in row["awaySkaters"].split("|")] if row.get("awaySkaters") else []
                 home = [int(p) for p in row["homeSkaters"].split("|")] if row.get("homeSkaters") else []
@@ -950,15 +1004,10 @@ def recompute_pct_vs_elite_def(conn):
         return
     elite_set = {r[0] for r in elite_rows}
 
-    # Build per-game lookups from competition table
-    pos_rows = conn.execute(
-        "SELECT gameId, playerId, position FROM competition"
-    ).fetchall()
-    game_positions = {}
-    game_ids = set()
-    for gid, pid, pos in pos_rows:
-        game_ids.add(gid)
-        game_positions.setdefault(gid, {})[pid] = pos
+    # Listed positions per game, and where each skater played the other (v3.10.0)
+    game_positions = _listed_positions(conn)
+    game_ids = set(game_positions)
+    game_flips = _flips_by_game(conn)
 
     timelines_dir = os.path.join(SEASON_DIR, "generated", "timelines", "csv")
     frac_updates = []
@@ -969,7 +1018,8 @@ def recompute_pct_vs_elite_def(conn):
         if not os.path.exists(timeline_path):
             continue
 
-        positions = game_positions.get(game_id, {})
+        listed = game_positions.get(game_id, {})
+        flips = game_flips.get(game_id)
         frac_accum = {}    # playerId → [fraction, fraction, ...]
         binary_accum = {}  # playerId → [0 or 1, ...]
 
@@ -977,6 +1027,7 @@ def recompute_pct_vs_elite_def(conn):
             for row in csv.DictReader(f):
                 if row["situationCode"] not in SCORED_SITUATIONS:
                     continue
+                positions = _positions_here(listed, flips, row)
 
                 away = [int(p) for p in row["awaySkaters"].split("|")] if row.get("awaySkaters") else []
                 home = [int(p) for p in row["homeSkaters"].split("|")] if row.get("homeSkaters") else []
@@ -1211,6 +1262,7 @@ def main():
     try:
         print(f"Building {OUTPUT_DB} ...\n")
         build_competition_table(conn)
+        build_positions_table(conn)
         build_players_table(conn)
         _recover_missing_players(conn)
         build_games_table(conn)

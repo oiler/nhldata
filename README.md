@@ -16,7 +16,7 @@ The focus is 5v5 only. Power plays, penalty kills, and 4v4 situations are exclud
 The pipeline starts with the NHL API. Each night:
 - Raw game data is fetched for any new games — play-by-play, shifts, boxscores
 - Second-by-second timelines are generated from the shift data, tracking exactly who was on the ice for each second of 5v5 play
-- Competition scores are computed from those timelines — who each player shared the ice with, and who they faced
+- Competition scores are computed from those timelines — who each player shared the ice with, and who they faced — along with the position each skater played on each shift, which can differ from the roster's
 - The browser database is rebuilt from everything above
 - The site's data files are checked and published to Fly's object storage, and the live site switches to them within minutes, with no deploy
 

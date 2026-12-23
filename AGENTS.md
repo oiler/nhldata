@@ -29,6 +29,7 @@ NHL game data analytics: a data pipeline that turns public NHL API data into sec
 - `pipeline/`: everything the daily run and a season rebuild run.
   - `nhlgame.py`: the raw-data fetcher. `flatten_boxscore.py`, `flatten_plays.py`, `gamecheck.py`, and `discover_test_games.py` sit beside it.
   - `timelines/`, `competition/`, `players/`, `edge/`: steps that turn raw data into derived data.
+  - `competition/positions.py`: the position each skater played on each 5v5 shift, which `compute_competition.py` writes to `generated/positions/` and uses wherever it reads a position (v3.10.0).
   - `build_dbs/`: the `build_*_db.py` scripts that build the browser's databases.
   - `orchestrator/`: the daily pipeline runner. A systemd timer on mininet starts it at 05:00 Eastern; the units are in `orchestrator/systemd/`.
   - `play_files.py`: writes one season's public play files, as Parquet: plays, second-by-second timelines, and game rosters (v3.6.0).

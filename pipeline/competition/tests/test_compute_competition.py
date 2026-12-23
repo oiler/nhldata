@@ -693,3 +693,44 @@ def test_compute_forward_deployment_scores_missing_pair_defaults_to_4():
     assert result[1] == 2
     assert result[2] == 2
     assert result[3] == 2
+
+
+# v3.10.0: the position at each second. Away 1-3 F and 4-5 D; home 6-8 F and 9-10 D.
+def _flip_rows(n, away="1|2|3|4|5", home="6|7|8|9|10"):
+    return [{"situationCode": "1551", "awaySkaters": away, "homeSkaters": home} for _ in range(n)]
+
+
+_POS = {1: "F", 2: "F", 3: "F", 4: "D", 5: "D", 6: "F", 7: "F", 8: "F", 9: "D", 10: "D", 11: "D"}
+_TEAMS = {**{p: "EDM" for p in (1, 2, 3, 4, 5)}, **{p: "SEA" for p in (6, 7, 8, 9, 10, 11)}}
+
+
+def test_score_game_reads_the_opponents_position_at_each_second():
+    from pipeline.competition.compute_competition import score_game
+    # Home's 11, listed D, plays forward in place of 8: away skaters face him as a forward.
+    rows = _flip_rows(1, home="6|7|11|9|10")
+    toi = {6: 30, 7: 30, 11: 90, 9: 60, 10: 60}
+    by_row = [{**_POS, 11: "F"}]
+    assert score_game(rows, toi, _POS, by_row)[1]["comp_fwd"] == (30 + 30 + 90) / 3
+    assert score_game(rows, toi, _POS)[1]["comp_fwd"] == 30  # listed: 11 counts as a defenseman
+
+
+def test_lines_and_pairs_follow_the_position_at_each_second():
+    from pipeline.competition.compute_competition import assign_defense_pairs, assign_forward_lines
+    # Home: 11 (listed D) at forward with 6 and 7 for 10 seconds, then 8 replaces him.
+    rows = _flip_rows(10, home="6|7|11|9|10") + _flip_rows(5, home="6|7|8|9|10")
+    by_row = [{**_POS, 11: "F"}] * 10 + [_POS] * 5
+    team = {6, 7, 8, 9, 10, 11}
+    lines = assign_forward_lines(rows, team, by_row)
+    pairs = assign_defense_pairs(rows, team, by_row)
+    assert lines[6] == lines[7] == lines[11] == 1
+    assert pairs[9] == pairs[10] == 1 and pairs.get(11) == 4  # never at D with a partner
+
+
+def test_deployment_score_counts_only_seconds_at_the_game_position():
+    from pipeline.competition.compute_competition import compute_deployment_scores
+    # 11's game position is D; in the first 3 seconds he's at forward, then 2 at defense.
+    rows = _flip_rows(3, home="6|7|11|9|10") + _flip_rows(2, home="6|7|8|9|11")
+    by_row = [{**_POS, 11: "F"}] * 3 + [_POS] * 2
+    away_lines = {"EDM": {1: 1, 2: 1, 3: 1}}
+    scores = compute_deployment_scores(rows, _POS, _TEAMS, away_lines, by_row)
+    assert scores[11] == 2 * (12 - 3)

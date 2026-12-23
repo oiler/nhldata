@@ -2,13 +2,13 @@
 
 **Created:** 2026-12-22 10:43
 
-**Last modified:** 2026-12-22 16:40
+**Last modified:** 2026-12-23 12:16
 
 The second part of the Hedman position fix, and the current milestone in `ROADMAP.md`. For each skater and each of his shifts in a game, the position he played, forward or defense, found from who he was on the ice with and from the faceoffs he took. Lines and pairs, line numbers, quality of competition, deployment score, the elite models, and wPPI read that position instead of the roster's, and the game page shows when a skater played out of position. 2025-26 and 2026-27 are rescored.
 
 Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D177 (lines and pairs), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data). D197 to D201 (the rule, per shift, game and season position, storage and pages, the rescore), all accepted by oiler on 2026-12-22.
 
-**Status:** signed off 2026-12-22; step 1 built.
+**Status:** signed off 2026-12-22; steps 1 to 3 built. The pipeline change lands with oiler's rescore on mininet (D201).
 
 ## What the release changes
 
@@ -27,6 +27,11 @@ Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D1
 - **Step 1, the rule (2026-12-22).** `positions_played`, `faceoff_takers`, and `position_at` in `pipeline/competition/positions.py`, not called by the pipeline yet. 13 tests in `pipeline/competition/tests/test_positions.py`.
   - Each of 10 mutations, one per condition of the rule, turns its named test red: the 75% share, the 2:00 minimum, the faceoff, the faceoff only for a listed defenseman, no flip without a `1551` second, highest share first, the recount, the shift's end at a period break, and the odd lineup for each position. A first run of the mutations was invalid, because Python reused cached bytecode between two mutations of the same length; the rerun had caching off.
   - Over the mirror, from the plays JSON and the timelines, it finds the same 33 skater-games in 2025-26 and 18 in 2026-27 as the prototype, in about 45 ms a game with parsing.
+- **Steps 2 and 3, the pipeline (2026-12-23).** `compute_competition.py` writes `generated/positions/<gameId>.csv` and reads the position at each row (`row_positions`) in quality of competition, lines and pairs, and deployment score, with the game position (`game_positions`) in the competition file's `position` and the new `listed_position`, `fwd_seconds`, and `def_seconds`. `build_league_db.py` loads `positions_5v5` and applies it to `units_5v5` and to the elite quality-of-competition columns, from `listed_position` (or `position` for older files).
+  - Tests for each: the opponents' position at each second in `score_game`, lines and pairs, the deployment score's game position, a flipped trio in `units_5v5`, and the listed-position fallback. A mutation of each turns its test red. 616 tests pass.
+  - On a scratch copy of 2026 (589 games), the competition step took 111 seconds and the `league.db` build 60.7 seconds, against 57.7 in v3.9.0. 533 of the 571 games with no flipped stretch give the same competition file as before; the other 38 differ only in height, weight, and heaviness, from player files fetched after their first scoring, which the rescore refreshes. The 18 flagged games change.
+  - Game 2026020578: TBL's pairs now hold 12 DZ starts, the team's 12, against 18 before; Hedman is a forward on line 2, with Girgensons and Mikheyev. The elite lists are unchanged.
+  - Until the browser deploy, the live pages read the new `position` as they read the old: the game page puts Hedman in the forwards' table, and the skaters leaderboard's "Pos" is his first game's position in the range.
 
 ## Design
 

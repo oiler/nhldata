@@ -99,6 +99,16 @@ CA/60 = CA × 3600 / seconds together
 
 CF/60 and CA/60 are left blank under 2:00 together, and CF% when there were no attempts.
 
+## Position played
+
+The position a skater played, forward or defense, on each shift (v3.10.0). The roster lists one position per skater, but a coach can play a defenseman at forward or the reverse, for a game or for some shifts. At 5v5 a team puts out three forwards and two defensemen, so the lineups show who played where.
+
+- **A shift:** a skater's unbroken stretch on the ice within a period.
+- **The rule:** a shift counts at the other position when at least 75% of its 5v5 seconds have his side lined up as if he played it (three defensemen counting him, for a listed defenseman; one or none, for a listed forward), or when a listed defenseman took a faceoff in it. He counts as out of position in a game only with at least 2:00 of 5v5 time in such shifts. When two teammates both look out of position, the one who does so for more of his time goes first, and the other is checked again.
+- **Game position:** the position with most of his 5v5 seconds in the game. His line or pair number and deployment score are at that position. Lines and pairs and the competition he faced follow the position on each shift.
+- **Season position:** the position with most of his 5v5 seconds over the games selected.
+- It reads 5v5 lineups, not what the team calls the position, and doesn't tell center from wing or left from right defense. Seasons before 2025-26 use the roster's position.
+
 ## Deployed starts (OZ, NZ, DZ)
 
 The 5v5 faceoffs a skater was on the ice for, counted by zone from his team's side: offensive (OZ), neutral (NZ), and defensive (DZ) (v3.9.0). Only situation `1551` counts, in both the play-by-play and the timeline at the faceoff's second.
