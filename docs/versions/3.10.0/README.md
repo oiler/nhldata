@@ -14,13 +14,14 @@ Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D1
 
 | Path | What it is |
 |---|---|
-| `pipeline/competition/positions.py` | New. `positions_played`, a pure function: the stretches each skater played away from his listed position in one game. |
-| `pipeline/competition/compute_competition.py` | Calls it in `run_game`, writes `generated/positions/<gameId>.csv`, and reads the position at each second wherever it reads a position now. New columns on the competition CSV. |
-| `pipeline/build_dbs/build_league_db.py` | `units_for_game` takes the position at each second; `build_onice_5v5_table` reads the position files; a `positions_5v5` table. |
-| `pipeline/competition/tests/test_positions.py`, `pipeline/build_dbs/tests/` | One test per rule, on synthetic timelines. |
-| `browser/pages/game.py`, `player.py`, `skaters.py`, `team.py`, `teams.py`, `home.py`, `browser/filters.py` | The game position and the season position (D199), and the out-of-position mark on the game page. |
-| `browser/glossary.py`, `GLOSSARY.md` | "Position played." |
-| `docs/data-limitations.md` | What the method can't see. |
+| `pipeline/competition/positions.py` | New. `positions_played`, the rule (D197, D198); `faceoff_takers`, `row_positions`, `seconds_by_position`, `game_positions`, and `position_at`. |
+| `pipeline/competition/compute_competition.py` | `run_game` writes `generated/positions/<gameId>.csv` and reads the position at each row in quality of competition, lines and pairs, and deployment score; the competition file's `position` is the game position, with `listed_position`, `fwd_seconds`, and `def_seconds`. |
+| `pipeline/build_dbs/build_league_db.py` | The `positions_5v5` table; `units_5v5` and the elite quality-of-competition columns use the position at each second, from the listed positions. |
+| `browser/metrics.py`, `browser/db.py` | `season_positions`, `position_note`, `position_split`, and `position_labels` (D204); `has_positions` and `with_positions`. |
+| `browser/pages/game.py`, `player.py`, `skaters.py`, `team.py`, `home.py` | The "Played" column, the season position and split, and "D/F" on the leaderboard. |
+| `browser/glossary.py`, `GLOSSARY.md` | "Pos," "Played," and "Position played." |
+| Tests | `pipeline/competition/tests/test_positions.py`, additions to `test_compute_competition.py`, `pipeline/build_dbs/tests/test_positions_tables.py`, additions to `test_units_5v5.py`, and `browser/tests/test_position_played.py`. |
+| `README.md`, `AGENTS.md`, `docs/data-limitations.md` | The position step in "How the Data Gets Built," the file map, and the seasons before 2025-26. |
 
 ## Progress
 
