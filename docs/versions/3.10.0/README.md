@@ -8,7 +8,7 @@ The second part of the Hedman position fix, and the current milestone in `ROADMA
 
 Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D177 (lines and pairs), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data). D197 to D201 (the rule, per shift, game and season position, storage and pages, the rescore), all accepted by oiler on 2026-12-22.
 
-**Status:** signed off 2026-12-22; steps 1 to 4 built. The pipeline change lands with oiler's rescore on mininet (D201).
+**Status:** deployed 2026-12-23 as Fly v48; waiting for oiler's human test. The pipeline change lands with oiler's rescore on mininet (D201).
 
 ## What the release changes
 
@@ -150,14 +150,25 @@ For each game, starting from the listed positions:
 
 ## Human test
 
-1. On the game page for 2026020578 (TBL, 2026-12-20), check that Hedman is in TBL's forwards table, with "F 10:53 (listed D)" under "Played" and line 2. In "5v5 lines and pairs," check that Hedman, Girgensons, and Mikheyev is a trio, and that TBL's pairs add up to 12 DZ starts.
+1. On the game page for 2026020578 (TBL, 2026-12-20), check that Hedman is in TBL's forwards table, with "F 10:53 · D 0:03 (listed D)" under "Played" and line 2. In "5v5 lines and pairs," check that Hedman, Girgensons, and Mikheyev is a trio, and that TBL's pairs add up to 12 DZ starts.
 2. On the game page for 2026020552 (2026-12-17), check that Hedman shows his time at both positions, "F 8:30 · D 3:54 (listed D)".
-3. On Hedman's player page for 2026-27, check "Position: D, 17% of 5v5 at F" (more after games since 2026-12-20) and the "Played" column in the game log for his games at forward.
+3. On Hedman's player page for 2026-27, check "Position: D, 20% of 5v5 at F" (as of 2026-12-22; it moves with each game) and the "Played" column in the game log for his games at forward.
 4. Switch to 2025-26 and open Ian Moore's player page (8482178): check "Position: D, 25% of 5v5 at F" and that his games from 2026-01-13 on are marked.
 5. On `/skaters`, filter the player column for Bauer: check that "Pos" is D.
 6. Record in "Results": the games checked, and anything that looked wrong.
 
 ## Results
+
+### Rescore, publish, and deploy, 2026-12-23
+
+- **Run by:** oiler ran the rescore and the publish on mininet; Claude deployed, with oiler's approval.
+- **Result:** Deployed as Fly v48.
+  - The rescore took 41 minutes on mininet for both seasons: 600 and 1,312 games, none failed. `positions_5v5` holds 224 stretches in 20 games of 2026-27 (the 18 measured, plus Hedman and Capobianco on 2026-12-22) and 406 in 32 games of 2025-26 (the 33 skater-games measured). TBL's pairs in game 2026020578 add up to 12 DZ starts.
+  - One elite change each season: Cale Makar added as an elite defenseman in 2026-27, and Roman Josi removed in 2025-26. Not traced; deployment score, one of the elite gates, changes with the opponents' line numbers.
+  - oiler published set `20261223T181120Z`. Claude mirrored, ran `sync-runtime-data.sh`, and ran `fly deploy --remote-only --no-cache`.
+  - Live, in headless Chrome at 1280 and 390 pixels: the game pages for 2026020578 and 2026020552 show the "Played" column, with Hedman, Girgensons, and Mikheyev as a trio; Hedman's player page shows "Position: D, 20% of 5v5 at F" and marks his 7 games at forward; `/team/TBL` and `/` render. No console errors beyond the known Bootstrap one.
+- **Found:** The check command given for mininet ended with `tail -4` over two files, which mininet's `tail` refuses; it ran after the rescore and changed nothing.
+- **Changed:** Nothing.
 
 ## Close-out
 
