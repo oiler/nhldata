@@ -168,6 +168,60 @@ def _recover_missing_players(conn):
         print(f"  players: recovered {len(recovered)} from raw JSON")
 
 
+def fill_missing_physicals(conn):
+    """Fill a competition row's missing height and weight from the players table (v3.10.1).
+
+    compute_competition reads them from the player's file when it scores a game,
+    and the daily run fetches a new player's file only afterward, so a call-up's
+    first games have 0. The filled rows get their heaviness, and every row of
+    each game touched gets its team heaviness, recomputed as
+    compute_team_heaviness does: TOI-weighted over the skaters with a heaviness
+    above 0, split by position. Heights and weights already there stay.
+    """
+    have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if not {"competition", "players"} <= have:
+        print("  physicals: skipped (no competition or players table)")
+        return
+    comp = pd.read_sql_query(
+        "SELECT rowid AS rid, gameId, playerId, team, position, toi_seconds, height_in, weight_lbs, heaviness"
+        " FROM competition", conn)
+    players = pd.read_sql_query(
+        "SELECT playerId, heightInInches AS h, weightInPounds AS w FROM players", conn
+    ).drop_duplicates("playerId").set_index("playerId")
+    missing = (comp["height_in"].fillna(0) == 0) | (comp["weight_lbs"].fillna(0) == 0)
+    fill = comp[missing].join(players, on="playerId")
+    fill = fill[(fill["h"].fillna(0) > 0) & (fill["w"].fillna(0) > 0)]
+    if fill.empty:
+        print("  physicals: filled 0 rows")
+        return
+    comp.loc[fill.index, "height_in"] = fill["h"].astype(int)
+    comp.loc[fill.index, "weight_lbs"] = fill["w"].astype(int)
+    comp.loc[fill.index, "heaviness"] = (fill["w"] / fill["h"]).round(4)
+    conn.executemany(
+        "UPDATE competition SET height_in = ?, weight_lbs = ?, heaviness = ? WHERE rowid = ?",
+        [(int(r.height_in), int(r.weight_lbs), float(r.heaviness), int(r.rid))
+         for r in comp.loc[fill.index].itertuples()])
+
+    games = comp[comp["gameId"].isin(set(fill["gameId"]))].copy()
+    # The exact ratio, as compute_team_heaviness uses, not the stored, rounded heaviness
+    games["score"] = (games["weight_lbs"] / games["height_in"].where(games["height_in"] > 0)).fillna(0.0)
+    skaters = games[games["position"].isin(["F", "D"]) & (games["score"] > 0)].copy()
+    skaters["weighted"] = skaters["score"] * skaters["toi_seconds"]
+    def team_mean(rows):
+        return round(rows["weighted"].sum() / rows["toi_seconds"].sum(), 4) if rows["toi_seconds"].sum() > 0 else 0.0
+    updates = []
+    for (gid, team), rows in games.groupby(["gameId", "team"]):
+        mine = skaters[(skaters["gameId"] == gid) & (skaters["team"] == team)]
+        fwd, dee = team_mean(mine[mine["position"] == "F"]), team_mean(mine[mine["position"] == "D"])
+        everyone = team_mean(mine)
+        updates += [(fwd, dee, everyone, int(rid)) for rid in rows["rid"]]
+    conn.executemany(
+        "UPDATE competition SET weighted_forward_heaviness = ?, weighted_defense_heaviness = ?,"
+        " weighted_team_heaviness = ? WHERE rowid = ?", updates)
+    conn.commit()
+    print(f"  physicals: filled {len(fill)} rows in {fill['gameId'].nunique()} games")
+
+
 def build_games_table(conn):
     """Load flat boxscores CSV into the games table (key columns only)."""
     if not os.path.exists(FLATBOXSCORES_CSV):
@@ -1265,6 +1319,7 @@ def main():
         build_positions_table(conn)
         build_players_table(conn)
         _recover_missing_players(conn)
+        fill_missing_physicals(conn)
         build_games_table(conn)
         build_points_5v5_table(conn)
         build_events_5v5_table(conn)

@@ -86,7 +86,7 @@ Among 2025-26 skaters with at least 500 minutes, forwards had a median of 5.18 (
 
 The game page lists every 5v5 forward trio and defense pair that played together in the game (v3.7.0). Only situation `1551` counts: both goalies in, five skaters a side.
 
-- **Which units are listed:** a trio or pair that played at least one unbroken stretch of 20 seconds together. A stretch ends when the unit breaks up, play leaves `1551`, or the period ends. Most shorter units meet only during line changes.
+- **Which units are listed:** a trio or pair that played at least one unbroken stretch of 20 seconds together. A stretch ends when the unit breaks up, play leaves `1551`, or the period ends. Most shorter units meet only during line changes. Because they aren't listed, the listed units' attempts and deployed starts can add up to less than the team's: in game 2026020578, TBL's listed pairs hold all 12 of its DZ starts and its listed trios 8.
 - **Four forwards or three defensemen:** a second with four forwards on the ice counts for each of the four trios among them, and three defensemen for each of the three pairs, as the line numbers do.
 - **Together:** the unit's 5v5 seconds together, as `MM:SS`. **Stretches:** how many separate stretches made up that time.
 - **CF and CA:** 5v5 shot attempts (goals, shots on goal, missed shots, and blocked shots) for and against while every member was on the ice. An attempt is credited to the skaters the timeline has on the ice at its second, as each player's on-ice numbers are.

@@ -61,7 +61,7 @@ TEAMS_AND_GAMES = [
     ('Game wPPI+',
      "A skater's wPPI+ for one game: PPI+ times that game's 5v5 ice time, divided by the league mean wPPI, times 100. It uses the season's league mean, so it compares directly with season wPPI+."),
     ('Together',
-     '5v5 time a forward trio or defense pair spent on the ice together in one game (situation 1551 only). A unit is listed when it played at least one unbroken 20-second stretch together; shorter units are mostly line changes. A second with four forwards or three defensemen on the ice counts for every trio or pair among them.'),
+     "5v5 time a forward trio or defense pair spent on the ice together in one game (situation 1551 only). A unit is listed when it played at least one unbroken 20-second stretch together; shorter units are mostly line changes, and because they aren't listed, the listed units' attempts and deployed starts can add up to less than the team's. A second with four forwards or three defensemen on the ice counts for every trio or pair among them."),
     ('Stretches',
      "The number of separate, unbroken stretches a unit played together at 5v5 in one game. A stretch ends when the unit breaks up, play leaves 5v5, or the period ends."),
     ('CF, CA',
