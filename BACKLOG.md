@@ -44,6 +44,13 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 
 - 51 of 2026-27's run logs, from 2026-10-01 to 2026-12-20, report a timeout, and `backfill_players` then finds anyone missing. The step's limit is 30 minutes (`pipeline/orchestrator/tools/generate.py`), so it may be most of the 05:00 run's 40 minutes. Find out what it fetches that the backfill doesn't, and drop or shorten it. Noted 2026-12-20.
 
+### A new player's height and weight are missing from his first games
+
+- `compute_competition.py` reads height and weight from `data/<season>/players/<id>.json` when it scores a game, and never scores the game again. The daily run fetches a missing player's file in `backfill_players`, after `compute_competition`, so a call-up's first games keep `height_in` and `weight_lbs` at 0, and his team's heaviness and his PPI in those games are off.
+- On 2026-12-23, rescoring all of 2026-27 changed these columns in 38 of 571 games where nothing else changed.
+- Possible fixes: fetch missing players before `compute_competition`, or have `build_league_db.py` fill height and weight from the players table instead of the competition files. Related to the `fetch_players` timeout above.
+- Found while checking v3.10.0 (2026-12-23).
+
 ### The team page scrolls sideways on a phone
 
 - At 390 pixels, `/team/TBL` is 579 pixels wide, on the live site and locally. The game page and leaderboards scroll their tables in a box instead.
