@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.10.0] - 2026-12-23
+### Added
+- The position each skater played, forward or defense, on each 5v5 shift, found
+  from the lineups and the faceoffs he took, for 2025-26 and 2026-27. A skater
+  such as Victor Hedman, listed as a defenseman and playing forward since
+  2026-12-12, now counts as a forward on those shifts.
+- A "Played" column on the game page and the player's game log for games played
+  out of position, such as "F 8:30 · D 3:54 (listed D)".
+- The player page shows a skater's season position and his share at the other,
+  such as "D, 20% of 5v5 at F". The skaters leaderboard shows "D/F" or "F/D" for
+  anyone with 10% or more of his 5v5 time at the other position.
+
+### Changed
+- Lines and pairs, line numbers, quality of competition, deployment score, and
+  the elite models use the position played. In a game where Hedman played
+  forward, he's in a forward trio, not three defense pairs, and the trios' and
+  pairs' zone starts match the team's.
+- A skater's position on the skaters, team, and home pages is the one with most
+  of his 5v5 time over the games selected.
+
 ## [3.9.0] - 2026-12-22
 ### Added
 - Deployed starts: OZ, NZ, and DZ, the 5v5 faceoffs a skater was on the ice

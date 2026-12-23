@@ -25,6 +25,7 @@ Finished milestones, and a dated log of what happened along the way. `ROADMAP.md
 | Lines and pairs in a game | 3.7.0 | 2026-12-16 | `docs/versions/3.7.0/` |
 | Re-check recent games for corrections | 3.8.0 | 2026-12-20 | `docs/versions/3.8.0/` |
 | Deployed starts | 3.9.0 | 2026-12-22 | `docs/versions/3.9.0/` |
+| The position played, shift by shift | 3.10.0 | 2026-12-23 | `docs/versions/3.10.0/` |
 
 Work from January to June 2026 predates version tags: the timeline generator, the fetcher, the competition score, the browser app, the orchestrator, the elite models, deployment metrics, Edge bursts, the Fly.io deploy, and the frontend redesign. Its designs and plans are in `docs/plans/`, named by date.
 
@@ -65,3 +66,4 @@ The goalie evaluation research (phases P0 to P6, the freeze-value study, and the
 - 2026-12-16: v3.7.0, lines and pairs in a game. `league.db` gains `units_5v5`, built in the daily run, and each game page lists its 5v5 trios and pairs with time together and shot attempts (Fly v46). A trial rebuild of 2025-26 showed the build growing with the square of the season; an index on `competition` cut it from 583 to 97 seconds. oiler rebuilt 2025-26 on mininet the same day.
 - 2026-12-20: v3.8.0, the corrections re-check. A second timer on mininet fetches the last 7 days' games again at 16:00 and logs what the NHL changed. The first run found 32 of 53 games corrected since the daily fetch, nearly all in shot attempts, hits, and blocks. Nothing is rebuilt from the corrections yet; that's the next milestone (D185). No deploy.
 - 2026-12-22: v3.9.0, deployed starts. Each skater's 5v5 faceoffs by zone, leaving out the icing team's faceoff after an icing, on the game, player, and skaters pages for 2025-26 and 2026-27 (Fly v47). It's the first part of the position fix (D194, D195): a faceoff with three listed defensemen on one side shows one of them playing forward.
+- 2026-12-23: v3.10.0, the position played, shift by shift. Each skater's position on each 5v5 shift, from the lineups and the faceoffs he took (D197 to D201, D204), feeding lines and pairs, line numbers, quality of competition, deployment score, and the elite models. 2025-26 and 2026-27 rescored on mininet; 51 skater-games, mostly Ian Moore, Tyrel Bauer, and Victor Hedman at forward. Shown on the game, player, and skaters pages (Fly v48 and v49).

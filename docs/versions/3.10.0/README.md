@@ -8,7 +8,7 @@ The second part of the Hedman position fix, and the current milestone in `ROADMA
 
 Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D177 (lines and pairs), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data). D197 to D201 (the rule, per shift, game and season position, storage and pages, the rescore), all accepted by oiler on 2026-12-22, and D204 (D/F on the skaters leaderboard), 2026-12-23.
 
-**Status:** deployed 2026-12-23 as Fly v48; human test passed. D204's leaderboard label waits for a second deploy. The pipeline change lands with oiler's rescore on mininet (D201).
+**Status:** shipped 2026-12-23 as Fly v48, with D204's leaderboard label as Fly v49. Signed off 2026-12-22. The pipeline change lands with oiler's rescore on mininet (D201).
 
 ## What the release changes
 
@@ -146,7 +146,7 @@ For each game, starting from the listed positions:
 3. The build: position files into `units_5v5` and `positions_5v5`. Measure the whole step on a scratch copy of 2026 (`NHL_DATA_DIR`), and check the 51 skater-games and the deployed-start count.
 4. The pages and the glossary, checked locally against a scratch `league.db`.
 5. Commit and push, then oiler runs the rescore on mininet; then the deploy, with approval.
-6. Revisit whether the glossary should say unit counts don't add up to a team's total (`ROADMAP.md`, "Found since").
+6. Revisit whether the glossary should say unit counts don't add up to a team's total (`ROADMAP.md`, "Found since"). Moved to `BACKLOG.md` at the close-out.
 
 ## Human test
 
@@ -175,12 +175,12 @@ For each game, starting from the listed positions:
 - **Run by:** oiler.
 - **Result:** Passed, on Fly v48.
 - **Found:** oiler asked for skaters with real time at both positions to show as "D/F" on the leaderboard.
-- **Changed:** D204: `position_labels` in `browser/metrics.py` gives "D/F" or "F/D", majority first, at 10% or more of 5v5 seconds at the other position, in the skaters leaderboard's "Pos"; the glossary's "Pos" says so. Two tests in `browser/tests/test_position_played.py`; 624 tests pass. Checked locally against the rescored 2026 `league.db`: Hedman and Bauer show D/F, Kucherov F, and a "D/F" filter lists exactly those two.
+- **Changed:** D204, deployed as Fly v49 and checked live: Hedman and Bauer show D/F. `position_labels` in `browser/metrics.py` gives "D/F" or "F/D", majority first, at 10% or more of 5v5 seconds at the other position, in the skaters leaderboard's "Pos"; the glossary's "Pos" says so. Two tests in `browser/tests/test_position_played.py`; 624 tests pass. Checked locally against the rescored 2026 `league.db`: Hedman and Bauer show D/F, Kucherov F, and a "D/F" filter lists exactly those two.
 
 ## Close-out
 
-- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
-- [ ] The version added to `CHANGELOG.md`
-- [ ] The milestone's row and log entry added to `docs/history.md`
-- [ ] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
-- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
+- [x] Every file in this folder listed under "This folder" (the folder holds only this README), and the human test recorded under "Results"
+- [x] The version added to `CHANGELOG.md`
+- [x] The milestone's row and log entry added to `docs/history.md`
+- [x] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
+- [x] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
