@@ -150,7 +150,12 @@ For each game, starting from the listed positions:
 
 ## Human test
 
-To write once D197 to D201 are answered.
+1. On the game page for 2026020578 (TBL, 2026-12-20), check that Hedman is in TBL's forwards table, with "F 10:53 (listed D)" under "Played" and line 2. In "5v5 lines and pairs," check that Hedman, Girgensons, and Mikheyev is a trio, and that TBL's pairs add up to 12 DZ starts.
+2. On the game page for 2026020552 (2026-12-17), check that Hedman shows his time at both positions, "F 8:30 · D 3:54 (listed D)".
+3. On Hedman's player page for 2026-27, check "Position: D, 17% of 5v5 at F" (more after games since 2026-12-20) and the "Played" column in the game log for his games at forward.
+4. Switch to 2025-26 and open Ian Moore's player page (8482178): check "Position: D, 25% of 5v5 at F" and that his games from 2026-01-13 on are marked.
+5. On `/skaters`, filter the player column for Bauer: check that "Pos" is D.
+6. Record in "Results": the games checked, and anything that looked wrong.
 
 ## Results
 
