@@ -8,7 +8,7 @@ from dash.dash_table.Format import Format, Scheme
 from browser.burst_data import bursts_for, preload_ready_seasons
 from browser.db import has_table, league_query, with_positions
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready
-from browser.metrics import deployed_starts_totals, events_per60, points_per100_shots, season_positions
+from browser.metrics import deployed_starts_totals, events_per60, points_per100_shots, position_labels, season_positions
 from browser.seasons import SEASONS, normalize_season
 from browser.table_style import table_styles
 from browser.utils import age_in_season, seconds_to_mmss
@@ -110,6 +110,7 @@ def update_skaters(date_start, date_end, home_away, season):
         avg_line=("line_number", "mean"),
     )
     grouped["position"] = season_positions(comp_df)  # D199
+    grouped["pos_label"] = position_labels(comp_df, grouped["position"])  # D204
     grouped["toi_per_game"] = grouped["total_toi"] / grouped["games_played"]
     grouped["avg_pct_any_elite_fwd"] = grouped["weighted_pct_fwd"] / grouped["total_toi"].where(grouped["total_toi"] > 0)
     grouped["avg_pct_any_elite_def"] = grouped["weighted_pct_def"] / grouped["total_toi"].where(grouped["total_toi"] > 0)
@@ -188,7 +189,7 @@ def update_skaters(date_start, date_end, home_away, season):
         {"name": "Player",       "id": "player_link",       "presentation": "markdown", "filter_options": _ci},
         {"name": "Team",         "id": "team",               "filter_options": _ci},
         {"name": "Shoots",      "id": "shoots",              "filter_options": _ci},
-        {"name": "Pos",          "id": "position",           "filter_options": _ci},
+        {"name": "Pos",          "id": "pos_label",          "filter_options": _ci},
         {"name": "Age",          "id": "age",                "type": "numeric", "format": Format().nully("—")},
         {"name": "GP",           "id": "games_played",       "type": "numeric"},
         {"name": "G",     "id": "total_goals",   "type": "numeric"},
@@ -208,7 +209,7 @@ def update_skaters(date_start, date_end, home_away, season):
         {"name": "DPS+", "id": "dps_plus",  "type": "numeric", "format": Format(precision=1, scheme=Scheme.fixed).nully("—")},
     ]
     display_cols = [
-        "player_link", "team", "shoots", "position", "age", "games_played",
+        "player_link", "team", "shoots", "pos_label", "age", "games_played",
         "total_goals", "total_assists", "total_points", "p_per_60", "ishots_per60", "p_per100_ranked",
         "toi_display",
         "avg_toi_share", "avg_itoi_pct",

@@ -69,7 +69,7 @@ TEAMS_AND_GAMES = [
     ('CF%',
      "CF divided by CF + CA: the unit's share of the shot attempts while it was on the ice. 50% is even; blank when there were none."),
     ('Pos',
-     "The position a skater played: at 5v5 a team puts out three forwards and two defensemen, so the lineups show who played where, shift by shift, even when the roster says otherwise. On a leaderboard, the position with most of his 5v5 time over the games selected. From 2025-26; earlier seasons use the roster's position."),
+     "The position a skater played: at 5v5 a team puts out three forwards and two defensemen, so the lineups show who played where, shift by shift, even when the roster says otherwise. On a leaderboard, the position with most of his 5v5 time over the games selected, shown as D/F or F/D (majority first) when at least 10% of it was at the other. From 2025-26; earlier seasons use the roster's position."),
     ('Played',
      "A game where a skater played away from his listed position for at least 2:00 at 5v5: his 5v5 time at each position, and the roster's position. A shift counts at the other position when at least 75% of its 5v5 seconds have his side lined up that way, or when a listed defenseman took a faceoff in it. He's listed in the table of the position where he played most."),
     ('OZ, NZ, DZ',

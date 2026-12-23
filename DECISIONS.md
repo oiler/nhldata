@@ -253,3 +253,8 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 
 - **Ruling:** oiler rescores all of 2025-26 and 2026-27 on mininet the day the pipeline change lands, before the next 05:00 run: `compute_competition.py` over the season, `build_league_db.py`, then a publish. 2024-25 and earlier keep listed positions until their next rebuild, noted in `docs/data-limitations.md`.
 - **Why:** oiler accepted the recommendation, 2026-12-22. A flip changes both teams' numbers in the game and the elite models are season-wide, so a whole season is one command with no list of games to get wrong.
+
+### D204 (2026-12-23): D/F on the skaters leaderboard
+
+- **Ruling:** The skaters leaderboard's "Pos" shows "D/F" or "F/D", majority position first, for a player with at least 10% of his 5v5 seconds at the other position over the games selected. Display only: DPS+ and the player page's rankings keep the majority position (D199). The team page splits players into forward and defense tables and keeps them there.
+- **Why:** oiler, after the v3.10.0 human test, 2026-12-23. A single "D" hid that Hedman (20% at forward), Bauer (24%), and Moore in 2025-26 (25%) also played forward; 10% leaves out skaters like Kempe (1% at defense).

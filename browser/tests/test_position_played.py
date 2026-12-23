@@ -44,3 +44,17 @@ def test_with_positions_adds_the_columns_only_when_the_db_has_them(monkeypatch):
     assert "c.listed_position, c.fwd_seconds, c.def_seconds," in with_positions(sql, "2026")
     monkeypatch.setattr("browser.db.has_positions", lambda season: False)
     assert with_positions(sql, "2026") == sql
+
+
+def test_dual_label_at_ten_percent_at_the_other_position():
+    from browser.metrics import position_labels
+    df = pd.DataFrame({"playerId": [5, 6, 7, 8], "position": ["D", "D", "F", "F"],
+                       "fwd_seconds": [100, 99, 900, 950], "def_seconds": [900, 901, 100, 50]})
+    labels = position_labels(df, season_positions(df))
+    assert labels.to_dict() == {5: "D/F", 6: "D", 7: "F/D", 8: "F"}
+
+
+def test_no_dual_label_without_the_seconds():
+    from browser.metrics import position_labels
+    old = pd.DataFrame({"playerId": [5], "position": ["D"]})
+    assert position_labels(old, season_positions(old)).to_dict() == {5: "D"}

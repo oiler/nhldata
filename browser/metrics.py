@@ -260,3 +260,21 @@ def position_split(position, fwd_seconds, def_seconds) -> str:
     if not total or not at_other:
         return position
     return f"{position}, {round(100 * at_other / total)}% of 5v5 at {other}"
+
+
+DUAL_POSITION_SHARE = 0.10  # D204
+
+
+def position_labels(comp_df: pd.DataFrame, positions: pd.Series) -> pd.Series:
+    """The leaderboard's "Pos": the season position, or "D/F" or "F/D" (majority
+    first) for a player with at least DUAL_POSITION_SHARE of his 5v5 seconds at
+    the other position over the rows given (v3.10.0, D204). Indexed by playerId."""
+    if not {"fwd_seconds", "def_seconds"} <= set(comp_df.columns):
+        return positions
+    secs = comp_df.groupby("playerId")[["fwd_seconds", "def_seconds"]].sum().reindex(positions.index)
+    total = secs["fwd_seconds"] + secs["def_seconds"]
+    at_other = secs["def_seconds"].where(positions == "F", secs["fwd_seconds"])
+    dual = (total > 0) & (at_other >= DUAL_POSITION_SHARE * total)
+    labels = positions.copy()
+    labels[dual] = positions[dual].map({"F": "F/D", "D": "D/F"})
+    return labels

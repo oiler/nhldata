@@ -6,9 +6,9 @@
 
 The second part of the Hedman position fix, and the current milestone in `ROADMAP.md`. For each skater and each of his shifts in a game, the position he played, forward or defense, found from who he was on the ice with and from the faceoffs he took. Lines and pairs, line numbers, quality of competition, deployment score, the elite models, and wPPI read that position instead of the roster's, and the game page shows when a skater played out of position. 2025-26 and 2026-27 are rescored.
 
-Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D177 (lines and pairs), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data). D197 to D201 (the rule, per shift, game and season position, storage and pages, the rescore), all accepted by oiler on 2026-12-22.
+Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D177 (lines and pairs), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data). D197 to D201 (the rule, per shift, game and season position, storage and pages, the rescore), all accepted by oiler on 2026-12-22, and D204 (D/F on the skaters leaderboard), 2026-12-23.
 
-**Status:** deployed 2026-12-23 as Fly v48; waiting for oiler's human test. The pipeline change lands with oiler's rescore on mininet (D201).
+**Status:** deployed 2026-12-23 as Fly v48; human test passed. D204's leaderboard label waits for a second deploy. The pipeline change lands with oiler's rescore on mininet (D201).
 
 ## What the release changes
 
@@ -154,7 +154,7 @@ For each game, starting from the listed positions:
 2. On the game page for 2026020552 (2026-12-17), check that Hedman shows his time at both positions, "F 8:30 · D 3:54 (listed D)".
 3. On Hedman's player page for 2026-27, check "Position: D, 20% of 5v5 at F" (as of 2026-12-22; it moves with each game) and the "Played" column in the game log for his games at forward.
 4. Switch to 2025-26 and open Ian Moore's player page (8482178): check "Position: D, 25% of 5v5 at F" and that his games from 2026-01-13 on are marked.
-5. On `/skaters`, filter the player column for Bauer: check that "Pos" is D.
+5. On `/skaters`, filter the player column for Bauer: check that "Pos" is D/F (D204).
 6. Record in "Results": the games checked, and anything that looked wrong.
 
 ## Results
@@ -169,6 +169,13 @@ For each game, starting from the listed positions:
   - Live, in headless Chrome at 1280 and 390 pixels: the game pages for 2026020578 and 2026020552 show the "Played" column, with Hedman, Girgensons, and Mikheyev as a trio; Hedman's player page shows "Position: D, 20% of 5v5 at F" and marks his 7 games at forward; `/team/TBL` and `/` render. No console errors beyond the known Bootstrap one.
 - **Found:** The check command given for mininet ended with `tail -4` over two files, which mininet's `tail` refuses; it ran after the rescore and changed nothing.
 - **Changed:** Nothing.
+
+### Human test, 2026-12-23
+
+- **Run by:** oiler.
+- **Result:** Passed, on Fly v48.
+- **Found:** oiler asked for skaters with real time at both positions to show as "D/F" on the leaderboard.
+- **Changed:** D204: `position_labels` in `browser/metrics.py` gives "D/F" or "F/D", majority first, at 10% or more of 5v5 seconds at the other position, in the skaters leaderboard's "Pos"; the glossary's "Pos" says so. Two tests in `browser/tests/test_position_played.py`; 624 tests pass. Checked locally against the rescored 2026 `league.db`: Hedman and Bauer show D/F, Kucherov F, and a "D/F" filter lists exactly those two.
 
 ## Close-out
 
