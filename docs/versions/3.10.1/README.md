@@ -6,7 +6,7 @@ A patch release after v3.10.0, with two `BACKLOG.md` items oiler picked on 2026-
 
 Rulings: D200 (the competition file's `position` is the game position), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data).
 
-**Status:** built 2026-12-23; the glossary waits for a deploy.
+**Status:** shipped 2026-12-23 as Fly v50. Step 2 of the human test waits for the 05:00 run of 2026-12-24.
 
 ## What the release changes
 
@@ -52,6 +52,13 @@ Rulings: D200 (the competition file's `position` is the game position), D128 (ne
 3. Record in "Results": what you checked, and anything that looked wrong.
 
 ## Results
+
+### Deploy, 2026-12-23
+
+- **Run by:** Claude, with oiler's approval of the deploy.
+- **Result:** Deployed as Fly v50 with `fly deploy --remote-only --no-cache`; the baked data was unchanged since v49. Live, in headless Chrome: the game page for 2026020578 shows the new sentence in the "Together" definition. No console errors beyond the known Bootstrap one.
+- **Found:** Nothing.
+- **Changed:** Nothing.
 
 ## Close-out
 

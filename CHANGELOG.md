@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.10.1] - 2026-12-23
+### Fixed
+- A player called up mid-season no longer shows a height and weight of 0, and
+  isn't left out of his team's heaviness, in the games scored before his player
+  file arrived. The browser's database fills them from the players table.
+
+### Changed
+- The glossary says that the listed lines and pairs can add up to less than the
+  team's attempts and deployed starts, because units under 20 seconds together
+  aren't listed.
+
 ## [3.10.0] - 2026-12-23
 ### Added
 - The position each skater played, forward or defense, on each 5v5 shift, found
