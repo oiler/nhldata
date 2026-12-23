@@ -5,10 +5,11 @@ from dash import html, dash_table, callback, Input, Output, dcc
 from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
-from browser.db import has_table, league_query, player_meta
+from browser.db import has_table, league_query, player_meta, with_positions
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready
 from browser.seasons import normalize_season
-from browser.metrics import carryover_per_player, deployed_starts_totals, events_per60, corsi_per60, points_per100_shots
+from browser.metrics import (carryover_per_player, deployed_starts_totals, events_per60, corsi_per60,
+                             points_per100_shots, position_note, position_split, season_positions)
 from browser.runtime_paths import player_bursts_csv
 from browser.table_style import table_styles
 from browser.utils import seconds_to_mmss
@@ -152,7 +153,14 @@ def update_player(date_start, date_end, home_away, pid, position, season):
         comp_sql += _COMP_HA_HOME
     elif home_away == "away":
         comp_sql += _COMP_HA_AWAY
-    comp_df = league_query(comp_sql, params=(pid, date_start, date_end), season=season)
+    comp_df = league_query(with_positions(comp_sql, season), params=(pid, date_start, date_end), season=season)
+    # The season position over the games selected, and the split (v3.10.0, D199).
+    position_text = None
+    if not comp_df.empty:
+        position = season_positions(comp_df).get(pid, position)
+        if "fwd_seconds" in comp_df.columns:
+            position_text = position_split(position, int(comp_df["fwd_seconds"].sum()),
+                                           int(comp_df["def_seconds"].sum()))
     # Deployed starts (v3.9.0); None for a league.db built before them.
     starts_df = (league_query("SELECT gameId, playerId, oz, nz, dz FROM starts_5v5 WHERE playerId = ?",
                               params=(pid,), season=season)
@@ -191,7 +199,7 @@ def update_player(date_start, date_end, home_away, pid, position, season):
             all_comp_sql += _ALL_COMP_HA_HOME
         elif home_away == "away":
             all_comp_sql += _ALL_COMP_HA_AWAY
-        all_comp_df = league_query(all_comp_sql, params=(date_start, date_end), season=season)
+        all_comp_df = league_query(with_positions(all_comp_sql, season), params=(date_start, date_end), season=season)
         events_df = league_query(_EVENTS_SQL, season=season)
         onice_df = league_query(_ONICE_SQL, season=season)
 
@@ -220,7 +228,9 @@ def update_player(date_start, date_end, home_away, pid, position, season):
                 losses += 1
 
         # --- League-wide ranks (filtered to same position) ---
-        league_comp_df = all_comp_df[all_comp_df["position"] == position]
+        # Each player at his season position over the games selected (D199)
+        league_positions = season_positions(all_comp_df) if not all_comp_df.empty else pd.Series(dtype=str)
+        league_comp_df = all_comp_df[all_comp_df["playerId"].map(league_positions) == position]
 
         ranks = {}
         sb_a60 = max_mph = dpl_val = dps_val = None
@@ -387,6 +397,7 @@ def update_player(date_start, date_end, home_away, pid, position, season):
 
         summary_section = html.Div([
             html.H4("Season Summary", style={"marginBottom": "0.5rem"}),
+            html.P(f"Position: {position_text}", style={"marginBottom": "0.5rem"}) if position_text else None,
             html.Div([
                 stat_cell("GP", gp, ranks.get("GP")),
                 stat_cell("Record", f"{wins}-{losses}-{otl}"),
@@ -425,6 +436,9 @@ def update_player(date_start, date_end, home_away, pid, position, season):
     game_starts = ({} if starts_df is None else
                    {int(s.gameId): {"oz": int(s.oz), "nz": int(s.nz), "dz": int(s.dz)}
                     for s in starts_df.itertuples()})
+    game_notes = ({} if "listed_position" not in comp_df.columns else
+                  {int(c.gameId): position_note(c.position, c.listed_position, c.fwd_seconds, c.def_seconds)
+                   for c in comp_df.itertuples()})
     rows = []
     for _, r in games_df.iterrows():
         is_home  = r["team"] == r["homeTeam_abbrev"]
@@ -453,6 +467,7 @@ def update_player(date_start, date_end, home_away, pid, position, season):
             "line_number":     int(r["line_number"]) if r["line_number"] is not None else None,
             "deployment_score": int(r["deployment_score"]) if r["deployment_score"] is not None else None,
             **game_starts.get(r["gameId"], {"oz": 0, "nz": 0, "dz": 0}),
+            "played":         game_notes.get(int(r["gameId"]), ""),
         })
 
     _ci = {"case": "insensitive"}
@@ -472,6 +487,8 @@ def update_player(date_start, date_end, home_away, pid, position, season):
     ]
     if starts_df is not None:
         columns += [{"name": z.upper(), "id": z, "type": "numeric"} for z in ("oz", "nz", "dz")]
+    if any(r["played"] for r in rows):  # v3.10.0: games out of position
+        columns.insert(8, {"name": "Played", "id": "played", "type": "text", "filter_options": _ci})
 
     _styles = table_styles(columns)
     _styles["style_data_conditional"] = _styles["style_data_conditional"] + [

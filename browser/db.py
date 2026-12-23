@@ -51,6 +51,22 @@ def has_table(name: str, season: str = DEFAULT_SEASON) -> bool:
     return not found.empty
 
 
+def has_positions(season: str = DEFAULT_SEASON) -> bool:
+    """Whether the season's competition table has the position played (v3.10.0)."""
+    found = league_query("SELECT name FROM pragma_table_info('competition') WHERE name = 'fwd_seconds'",
+                         season=season)
+    return not found.empty
+
+
+def with_positions(sql: str, season: str = DEFAULT_SEASON) -> str:
+    """`sql` with the competition columns of the position played after its one
+    `c.position,`, when the season's league.db has them (v3.10.0)."""
+    assert sql.count("c.position,") == 1
+    if not has_positions(season):
+        return sql
+    return sql.replace("c.position,", "c.position, c.listed_position, c.fwd_seconds, c.def_seconds,")
+
+
 def all_teams(season: str = DEFAULT_SEASON) -> list[str]:
     """Return sorted list of all team abbreviations present in the competition table."""
     df = league_query("SELECT DISTINCT team FROM competition ORDER BY team", season=season)

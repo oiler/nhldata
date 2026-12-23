@@ -6,9 +6,9 @@ from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
 from browser.burst_data import bursts_for, preload_ready_seasons
-from browser.db import has_table, league_query
+from browser.db import has_table, league_query, with_positions
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready
-from browser.metrics import deployed_starts_totals, events_per60, points_per100_shots
+from browser.metrics import deployed_starts_totals, events_per60, points_per100_shots, season_positions
 from browser.seasons import SEASONS, normalize_season
 from browser.table_style import table_styles
 from browser.utils import age_in_season, seconds_to_mmss
@@ -88,7 +88,7 @@ def update_skaters(date_start, date_end, home_away, season):
     elif home_away == "away":
         sql += _HA_AWAY
 
-    comp_df = league_query(sql, params=(date_start, date_end), season=season)
+    comp_df = league_query(with_positions(sql, season), params=(date_start, date_end), season=season)
     if comp_df.empty:
         return html.P("No data found for this range.")
 
@@ -98,7 +98,6 @@ def update_skaters(date_start, date_end, home_away, season):
     grouped = comp_df.groupby("playerId").agg(
         playerName=("playerName", "first"),
         teams_raw=("team", lambda x: ",".join(sorted(x.unique()))),
-        position=("position", "first"),
         shoots=("shootsCatches", "first"),
         birthDate=("birthDate", "first"),
         games_played=("gameId", "nunique"),
@@ -110,6 +109,7 @@ def update_skaters(date_start, date_end, home_away, season):
         weighted_comp_def=("comp_def", lambda x: (x * comp_df.loc[x.index, "toi_seconds"]).sum()),
         avg_line=("line_number", "mean"),
     )
+    grouped["position"] = season_positions(comp_df)  # D199
     grouped["toi_per_game"] = grouped["total_toi"] / grouped["games_played"]
     grouped["avg_pct_any_elite_fwd"] = grouped["weighted_pct_fwd"] / grouped["total_toi"].where(grouped["total_toi"] > 0)
     grouped["avg_pct_any_elite_def"] = grouped["weighted_pct_def"] / grouped["total_toi"].where(grouped["total_toi"] > 0)

@@ -6,7 +6,7 @@ import pandas as pd
 from dash import dash_table, dcc, html
 from dash.dash_table.Format import Format, Scheme
 
-from browser.db import league_query
+from browser.db import has_positions, league_query
 from browser.filters import season_not_ready
 from browser.seasons import DEFAULT_SEASON, season_label
 from browser.table_style import table_styles
@@ -35,7 +35,7 @@ SELECT pm.playerId,
 FROM player_metrics pm
 JOIN players p ON p.playerId = pm.playerId
 JOIN (
-    SELECT playerId, COUNT(DISTINCT gameId) AS gp, MAX(position) AS position
+    SELECT playerId, COUNT(DISTINCT gameId) AS gp, {position} AS position
     FROM competition
     WHERE position IN ('F', 'D')
     GROUP BY playerId
@@ -60,7 +60,17 @@ def wppi_leaders(season, position, n=5):
     Split by position because defensemen play more 5v5 minutes, so a combined list
     is all defensemen.
     """
-    return league_query(_LEADERS_SQL, params=(MIN_GP, position, n), season=season)
+    return league_query(_LEADERS_SQL.format(position=_season_position_sql(season)),
+                        params=(MIN_GP, position, n), season=season)
+
+
+def _season_position_sql(season):
+    """Each skater's season position: the one with most of his 5v5 seconds (v3.10.0,
+    D199); before v3.10.0, the listed position, which every row of his shares."""
+    if not has_positions(season):
+        return "MAX(position)"
+    return ("CASE WHEN SUM(fwd_seconds) > SUM(def_seconds) THEN 'F' "
+            "WHEN SUM(def_seconds) > SUM(fwd_seconds) THEN 'D' ELSE MAX(position) END")
 
 
 def score_line(row):

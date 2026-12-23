@@ -8,7 +8,7 @@ The second part of the Hedman position fix, and the current milestone in `ROADMA
 
 Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D177 (lines and pairs), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data). D197 to D201 (the rule, per shift, game and season position, storage and pages, the rescore), all accepted by oiler on 2026-12-22.
 
-**Status:** signed off 2026-12-22; steps 1 to 3 built. The pipeline change lands with oiler's rescore on mininet (D201).
+**Status:** signed off 2026-12-22; steps 1 to 4 built. The pipeline change lands with oiler's rescore on mininet (D201).
 
 ## What the release changes
 
@@ -32,6 +32,8 @@ Rulings: D195 (this release follows deployed starts), D194 (deployed starts), D1
   - On a scratch copy of 2026 (589 games), the competition step took 111 seconds and the `league.db` build 60.7 seconds, against 57.7 in v3.9.0. 533 of the 571 games with no flipped stretch give the same competition file as before; the other 38 differ only in height, weight, and heaviness, from player files fetched after their first scoring, which the rescore refreshes. The 18 flagged games change.
   - Game 2026020578: TBL's pairs now hold 12 DZ starts, the team's 12, against 18 before; Hedman is a forward on line 2, with Girgensons and Mikheyev. The elite lists are unchanged.
   - Until the browser deploy, the live pages read the new `position` as they read the old: the game page puts Hedman in the forwards' table, and the skaters leaderboard's "Pos" is his first game's position in the range.
+- **Step 4, the pages (2026-12-23).** `season_positions`, `position_note`, and `position_split` in `browser/metrics.py`; `has_positions` and `with_positions` in `browser/db.py`, so each page reads the new columns only from a `league.db` that has them. The game page adds a "Played" column to a team's table when one of its skaters played out of position; the player page shows "Position: D, 17% of 5v5 at F" and a "Played" column in the game log; the skaters, team, and home pages use the season position, and the player page ranks a skater against players at his season position. "Pos" and "Played" in `browser/glossary.py`. Tests in `browser/tests/test_position_played.py`; 622 tests pass.
+  - Checked locally under gunicorn with the production headers, against the scratch 2026 `league.db`, in headless Chrome at 1280 and 390 pixels: games 2026020578 and 2026020552, Hedman's player page, `/team/TBL`, `/skaters`, and `/`. No console errors beyond the known Bootstrap one. `/team/TBL` scrolls sideways at 390 pixels, as it does on the live site; `BACKLOG.md` has it.
 
 ## Design
 

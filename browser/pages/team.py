@@ -5,7 +5,8 @@ from dash import html, dash_table, callback, Input, Output, dcc
 from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
-from browser.db import league_query, goalies_query
+from browser.db import league_query, goalies_query, with_positions
+from browser.metrics import season_positions
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready
 from browser.seasons import normalize_season, season_label
 from browser.table_style import table_styles
@@ -203,14 +204,13 @@ def update_team(date_start, date_end, home_away, abbrev, season, goalie_situatio
     elif home_away == "away":
         sql += _HA_AWAY
 
-    comp_df = league_query(sql, params=(abbrev, date_start, date_end), season=season)
+    comp_df = league_query(with_positions(sql, season), params=(abbrev, date_start, date_end), season=season)
     ppi_df = league_query(_PPI_SQL, season=season)
 
     # Aggregate per player
     if not comp_df.empty:
         grouped = comp_df.groupby("playerId").agg(
             playerName=("playerName", "first"),
-            position=("position", "first"),
             games_played=("gameId", "nunique"),
             total_toi=("toi_seconds", "sum"),
             total_all_toi=("total_toi_seconds", "sum"),
@@ -218,6 +218,7 @@ def update_team(date_start, date_end, home_away, abbrev, season, goalie_situatio
             weighted_comp_def=("comp_def", lambda x: (x * comp_df.loc[x.index, "toi_seconds"]).sum()),
             avg_line=("line_number", "mean"),
         )
+        grouped["position"] = season_positions(comp_df)  # D199
         grouped["toi_per_game"] = grouped["total_toi"] / grouped["games_played"]
         grouped["avg_comp_fwd"] = grouped["weighted_comp_fwd"] / grouped["total_toi"].where(grouped["total_toi"] > 0)
         grouped["avg_comp_def"] = grouped["weighted_comp_def"] / grouped["total_toi"].where(grouped["total_toi"] > 0)

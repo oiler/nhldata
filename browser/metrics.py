@@ -217,3 +217,46 @@ def deployed_starts_totals(starts_df, games_df) -> pd.DataFrame:
     kept = starts_df.merge(games_df[["gameId", "playerId"]].drop_duplicates(),
                            on=["gameId", "playerId"], how="inner")
     return kept.groupby("playerId")[STARTS_COLUMNS].sum()
+
+
+# The position played (v3.10.0, D199). A league.db built before v3.10.0 has no
+# fwd_seconds or def_seconds; its position is the listed one.
+POSITION_COLUMNS = ("listed_position", "fwd_seconds", "def_seconds")
+
+
+def season_positions(comp_df: pd.DataFrame) -> pd.Series:
+    """Each player's season position over the rows given: the one with most of
+    his 5v5 seconds. Without the seconds, or on a tie, the position of most of
+    his games. Indexed by playerId."""
+    by_games = comp_df.groupby("playerId")["position"].agg(lambda s: s.value_counts().idxmax())
+    if not {"fwd_seconds", "def_seconds"} <= set(comp_df.columns):
+        return by_games
+    secs = comp_df.groupby("playerId")[["fwd_seconds", "def_seconds"]].sum()
+    out = by_games.copy()
+    out[secs["fwd_seconds"] > secs["def_seconds"]] = "F"
+    out[secs["def_seconds"] > secs["fwd_seconds"]] = "D"
+    return out
+
+
+def position_note(position, listed, fwd_seconds, def_seconds) -> str:
+    """For one game, "F 8:30 · D 3:54 (listed D)" when a skater played away from his
+    listed position, else ""."""
+    if listed is None or pd.isna(listed) or pd.isna(fwd_seconds) or pd.isna(def_seconds):
+        return ""
+    other = int(def_seconds) if listed == "F" else int(fwd_seconds)
+    if position == listed and other == 0:
+        return ""
+    def mmss(s):
+        return f"{int(s) // 60}:{int(s) % 60:02d}"
+    parts = [f"F {mmss(fwd_seconds)}" if fwd_seconds else "", f"D {mmss(def_seconds)}" if def_seconds else ""]
+    return " \u00b7 ".join(p for p in parts if p) + f" (listed {listed})"
+
+
+def position_split(position, fwd_seconds, def_seconds) -> str:
+    """A season's position with the share at the other, such as "D, 17% of 5v5 at F";
+    just the position when he played no 5v5 second at the other."""
+    total = (fwd_seconds or 0) + (def_seconds or 0)
+    other, at_other = ("D", def_seconds) if position == "F" else ("F", fwd_seconds)
+    if not total or not at_other:
+        return position
+    return f"{position}, {round(100 * at_other / total)}% of 5v5 at {other}"

@@ -7,7 +7,8 @@ from dash import dcc, html, dash_table
 from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
-from browser.db import has_table, league_query
+from browser.db import has_table, league_query, with_positions
+from browser.metrics import position_note
 from browser.table_style import table_styles
 from browser.utils import seconds_to_mmss
 
@@ -88,6 +89,10 @@ def _make_position_table(df, pos="F"):
     display_cols = [
         "playerName", "toi_display", "toi_share", "itoi_pct",
     ]
+    # The position played (v3.10.0): only in a table where someone played out of position.
+    if "played" in df.columns and df["played"].astype(bool).any():
+        columns.insert(1, {"name": "Played", "id": "played"})
+        display_cols.insert(1, "played")
     if "oz" in df.columns:
         columns.extend(_STARTS_COLUMNS)
         display_cols.extend(c["id"] for c in _STARTS_COLUMNS)
@@ -250,7 +255,10 @@ def layout(game_id=None, **_query):
     season = str(gid)[:4]
     meta_df    = league_query(_META_SQL, params=(gid,), season=season)
     heavy_df   = league_query(_HEAVINESS_SQL, params=(gid,), season=season)
-    players_df = league_query(_PLAYERS_SQL, params=(gid,), season=season)
+    players_df = league_query(with_positions(_PLAYERS_SQL, season), params=(gid,), season=season)
+    if "listed_position" in players_df.columns:
+        players_df["played"] = [position_note(*v) for v in players_df[
+            ["position", "listed_position", "fwd_seconds", "def_seconds"]].itertuples(index=False)]
     units      = load_units(gid, season)
     players_df = add_starts(players_df, load_starts(gid, season))
 

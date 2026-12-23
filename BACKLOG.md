@@ -44,6 +44,11 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 
 - 51 of 2026-27's run logs, from 2026-10-01 to 2026-12-20, report a timeout, and `backfill_players` then finds anyone missing. The step's limit is 30 minutes (`pipeline/orchestrator/tools/generate.py`), so it may be most of the 05:00 run's 40 minutes. Find out what it fetches that the backfill doesn't, and drop or shorten it. Noted 2026-12-20.
 
+### The team page scrolls sideways on a phone
+
+- At 390 pixels, `/team/TBL` is 579 pixels wide, on the live site and locally. The game page and leaderboards scroll their tables in a box instead.
+- Found while checking v3.10.0 (2026-12-23).
+
 ### Detect a skater playing out of position in a game
 
 oiler raised this on 2026-12-16: Victor Hedman (TBL), a defenseman, has been playing forward. Positions come from each game's NHL roster (`build_lookups` in `compute_competition.py`), which still lists him as `D`.
