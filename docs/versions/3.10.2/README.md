@@ -6,7 +6,7 @@ A patch release after v3.10.1, agreed with oiler on 2026-12-24: the site offers 
 
 Rulings: D199 and D200 (the position played), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data).
 
-**Status:** built 2026-12-24; waiting for the rebuild on mininet.
+**Status:** shipped 2026-12-24 as Fly v51; waiting for oiler's publish and human test.
 
 ## What the release changes
 
@@ -54,6 +54,16 @@ Rulings: D199 and D200 (the position played), D128 (new data reaches the site wi
 4. Record in "Results": what you checked, and anything that looked wrong.
 
 ## Results
+
+### Rebuild and deploy, 2026-12-24
+
+- **Run by:** oiler rebuilt both seasons on mininet, after restarting it for the morning's `libc6` update; Claude deployed, with oiler's approval.
+- **Result:** Deployed as Fly v51.
+  - The rebuild took 11 minutes for both seasons, 1,312 games each, none failed. 2024-25: 214 stretches in 25 skater-games, the same as the laptop's scratch build. 2023-24: 806 stretches in 82 skater-games over 80 games, mostly three defensemen who played forward: Kurtis MacDermid (COL, 29 games), Jacob MacDonald (SJS, 27), and Brendan Smith (NJD, 9).
+  - Claude mirrored and ran `sync-runtime-data.sh`: four seasons in the image, the three older ones optional, every check passed; `runtime_data/` is 81 MB. Then `fly deploy --remote-only --no-cache`, and the push of 7eda7cc after it.
+  - Live, in headless Chrome at 390 and 1280 pixels: the season bar shows the four seasons and fits; for 2023-24 and 2024-25, the skaters leaderboard loads with ages, games through Apr 18, 2024 and Apr 17, 2025, and the game pages for 2023020100 and 2024020100 show lines and pairs and deployed starts. No console errors beyond the known Bootstrap one.
+- **Found:** While setting up the local check on 2026-12-23, a scratch folder's symlink to `browser/runtime_data/2024` let an `rm` delete the baked `2024/league.db`; `sync-runtime-data.sh` restored it, identical to its source, before any deploy.
+- **Changed:** Nothing.
 
 ## Close-out
 

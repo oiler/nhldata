@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.10.2] - 2026-12-24
+### Added
+- 2023-24 and 2024-25 on the site, in the season bar beside 2025-26 and 2026-27,
+  rebuilt with the current code: lines and pairs, deployed starts, and the
+  position played, which finds Kurtis MacDermid, Jacob MacDonald, and Brendan
+  Smith playing forward in 2023-24.
+
 ## [3.10.1] - 2026-12-23
 ### Fixed
 - A player called up mid-season no longer shows a height and weight of 0, and
