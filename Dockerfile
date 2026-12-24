@@ -41,11 +41,10 @@ COPY --chown=app:app browser/ /app/browser/
 # raises at import (it preloads every ready season's bursts in production),
 # which crash-loops the machine on deploy. Fail the *build* instead, before the
 # image is ever pushed. Only required files are listed: optional seasons
-# (2025) may be absent, and the browser then shows them as not available.
+# (2025, 2024, 2023) may be absent, and the browser then shows them as not available.
 RUN set -eu; \
     fail=0; \
-    for f in runtime_data/2024/league.db \
-             runtime_data/2026/league.db \
+    for f in runtime_data/2026/league.db \
              runtime_data/2026/player_bursts.csv \
              runtime_data/2025/edm.db \
              runtime_data/goalies.db; do \
@@ -62,7 +61,8 @@ RUN set -eu; \
 # Each shipped league.db must carry players.birthDate (the skaters Age column
 # reads it). A runtime_data/ copied without a fresh sync fails here, not in prod.
 RUN set -eu; \
-    for db in /app/browser/runtime_data/2025/league.db /app/browser/runtime_data/2026/league.db; do \
+    for db in /app/browser/runtime_data/2023/league.db /app/browser/runtime_data/2024/league.db \
+              /app/browser/runtime_data/2025/league.db /app/browser/runtime_data/2026/league.db; do \
         [ -e "$db" ] || continue; \
         python -c "import sqlite3,sys; c={r[1] for r in sqlite3.connect(sys.argv[1]).execute('PRAGMA table_info(players)')}; sys.exit(0 if 'birthDate' in c else 'ERROR: players.birthDate missing in '+sys.argv[1]+' - rebuild league.db and rerun browser/sync-runtime-data.sh')" "$db"; \
     done

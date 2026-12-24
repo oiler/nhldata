@@ -33,7 +33,7 @@ def test_sync_season_normalizes():
 
 def test_filter_labels_and_persistence():
     (r,) = _by_id(app.app.layout, "filter-season")
-    assert [o["label"] for o in r.options] == ["2025-26", "2026-27"]
+    assert [o["label"] for o in r.options] == ["2023-24", "2024-25", "2025-26", "2026-27"]
     assert r.value == "2026"
     assert r.persistence is True and r.persistence_type == "session"
 

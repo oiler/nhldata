@@ -24,7 +24,7 @@ A Claude-powered orchestrator runs this every morning at 05:00 Eastern on an alw
 
 ## In The Browser
 
-A multi-page Dash app serves all of the data. Everything is filterable by date range, which means you can look at the last 20 games, a specific road trip, or the full season. Pages include:
+A multi-page Dash app serves all of the data. Everything is filterable by date range, which means you can look at the last 20 games, a specific road trip, or the full season. Four seasons are on the site, 2023-24 through 2026-27, chosen in the season bar. Pages include:
 - Games — every game with final score and team competition quality
 - Teams — points percentage, goal differential, deployment metrics by team
 - Skaters — 5v5 stats for every player in the league: P/60, TOI, competition quality, deployment

@@ -4,7 +4,7 @@ from browser.seasons import DEFAULT_SEASON, SEASONS, age_cutoff, normalize_seaso
 
 
 def test_seasons_and_default():
-    assert SEASONS == ["2025", "2026"]
+    assert SEASONS == ["2023", "2024", "2025", "2026"]
     assert DEFAULT_SEASON == "2026"
 
 
@@ -14,7 +14,7 @@ def test_normalize_season_keeps_known_values():
 
 
 def test_normalize_season_rejects_unknown_values():
-    for bad in ("2024", "2019", "../x", "", None, 2026):
+    for bad in ("2022", "2019", "../x", "", None, 2026):
         assert normalize_season(bad) == DEFAULT_SEASON
 
 

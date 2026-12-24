@@ -107,7 +107,7 @@ The position a skater played, forward or defense, on each shift (v3.10.0). The r
 - **The rule:** a shift counts at the other position when at least 75% of its 5v5 seconds have his side lined up as if he played it (three defensemen counting him, for a listed defenseman; one or none, for a listed forward), or when a listed defenseman took a faceoff in it. He counts as out of position in a game only with at least 2:00 of 5v5 time in such shifts. When two teammates both look out of position, the one who does so for more of his time goes first, and the other is checked again.
 - **Game position:** the position with most of his 5v5 seconds in the game. His line or pair number and deployment score are at that position. Lines and pairs and the competition he faced follow the position on each shift.
 - **Season position:** the position with most of his 5v5 seconds over the games selected.
-- It reads 5v5 lineups, not what the team calls the position, and doesn't tell center from wing or left from right defense. Seasons before 2025-26 use the roster's position.
+- It reads 5v5 lineups, not what the team calls the position, and doesn't tell center from wing or left from right defense. It covers every season the site shows, from 2023-24.
 
 ## Deployed starts (OZ, NZ, DZ)
 

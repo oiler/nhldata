@@ -6,7 +6,7 @@ import from app.py, because app.py loads the pages.
 
 from datetime import date
 
-SEASONS = ["2025", "2026"]
+SEASONS = ["2023", "2024", "2025", "2026"]  # 2023-24 and 2024-25 since v3.10.2
 DEFAULT_SEASON = "2026"
 
 

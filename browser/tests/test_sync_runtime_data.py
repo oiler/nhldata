@@ -41,7 +41,6 @@ def _src(tmp, league_opt=True, bursts_opt="full", birth_req=True, birth_opt=True
     """bursts_opt: "full", "none" (file absent), "header" (header only), or a list of ids."""
     src = tmp / "data"
     ids = list(range(10))
-    _league_db(src / "2024/generated/browser/league.db", ids)
     _league_db(src / f"{REQ}/generated/browser/league.db", ids, birth=birth_req)
     _bursts(src / f"{REQ}/generated/edge/player_bursts.csv", ids)
     (src / "2025/generated/browser").mkdir(parents=True, exist_ok=True)
@@ -163,8 +162,7 @@ def test_required_and_other_files_arrive(tmp_path):
     dst = tmp_path / "rt"
     r = _run(_src(tmp_path), dst)
     assert r.returncode == 0, r.stderr
-    for f in [f"{REQ}/league.db", f"{REQ}/player_bursts.csv", "2025/edm.db",
-              "2024/league.db", "goalies.db"]:
+    for f in [f"{REQ}/league.db", f"{REQ}/player_bursts.csv", "2025/edm.db", "goalies.db"]:
         assert (dst / f).stat().st_size > 0, f
 
 
@@ -228,8 +226,7 @@ def test_sync_writes_a_manifest_of_the_shipped_files(tmp_path):
     assert r.returncode == 0, r.stderr
     m = json.loads((dst / "manifest.json").read_text())
     assert [f["path"] for f in m["files"]] == [
-        "2024/league.db", "2025/edm.db", f"{REQ}/league.db", f"{REQ}/player_bursts.csv",
-        "goalies.db"]
+        "2025/edm.db", f"{REQ}/league.db", f"{REQ}/player_bursts.csv", "goalies.db"]
     assert m["seasons"][REQ] == {"games_through": "2026-11-03", "games": 3}
 
 
@@ -241,3 +238,20 @@ def test_failed_sync_leaves_the_manifest_alone(tmp_path):
     r = _run(src, dst)
     assert r.returncode != 0
     assert (dst / "manifest.json").read_text() == "last good"
+
+
+def test_older_seasons_ship_as_optional(tmp_path):
+    # v3.10.2: 2024 and 2023 are optional seasons, each with league.db and bursts.
+    src = _src(tmp_path)
+    ids = list(range(10))
+    _league_db(src / "2024/generated/browser/league.db", ids)
+    _bursts(src / "2024/generated/edge/player_bursts.csv", ids)
+    dst = tmp_path / "rt"
+    r = _run(src, dst)
+    assert r.returncode == 0, r.stderr
+    assert (dst / "2024/league.db").stat().st_size > 0
+    assert (dst / "2024/player_bursts.csv").stat().st_size > 0
+    assert not (dst / "2023").joinpath("league.db").exists()
+    assert "2023 not synced" in r.stderr
+    paths = [f["path"] for f in json.loads((dst / "manifest.json").read_text())["files"]]
+    assert "2024/league.db" in paths and "2024/player_bursts.csv" in paths and "2023/league.db" not in paths

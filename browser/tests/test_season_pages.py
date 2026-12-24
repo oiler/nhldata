@@ -72,7 +72,7 @@ def test_elites_normalizes_query_string_season(monkeypatch):
         return pd.DataFrame()
 
     monkeypatch.setattr(elites, "league_query", fake_query)
-    for bad in ("../x", "2024", None):
+    for bad in ("../x", "2022", None):
         elites.layout(season=bad)
     assert set(seen) == {"2026"}
 

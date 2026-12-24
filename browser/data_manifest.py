@@ -29,7 +29,10 @@ MANIFEST_NAME = "manifest.json"
 # Every file a set may hold, at the paths the image uses. Keep in step with
 # browser/sync-runtime-data.sh: a season rollover changes both.
 KNOWN_PATHS = (
+    "2023/league.db",
+    "2023/player_bursts.csv",
     "2024/league.db",
+    "2024/player_bursts.csv",
     "2025/edm.db",
     "2025/league.db",
     "2025/player_bursts.csv",
@@ -40,7 +43,6 @@ KNOWN_PATHS = (
 
 # The files the Dockerfile guard requires. A set without any of them is never served.
 REQUIRED_PATHS = (
-    "2024/league.db",
     "2025/edm.db",
     "2026/league.db",
     "2026/player_bursts.csv",

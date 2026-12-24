@@ -83,9 +83,9 @@ Publicly corroborated by [Puck Over the Glass, "A Brief History of NHL Play-by-P
 
 **Decision (2026-08-11): accept the gap.** The five games have no timeline, so goalie-games in them carry `NaN` 5v5 TOI — distinct from the `0` written for a goalie who played but saw no 5v5. That affects 10 of 2818 2021 goalie-games (0.35%) across 8 goalies. One goalie, Keith Kinkaid (`8476234`), played exactly one 2021 game and it is `2021020452`, so his entire 2021 5v5 season is NULL; he falls below the 1200s eligibility gate regardless. NaN is the honest representation of ice time NHL does not have, and no tolerance was added to the validator.
 
-## Positions before 2025-26 are the roster's
+## Positions shift by shift from 2023-24
 
-From v3.10.0, the position each skater played is found shift by shift (`GLOSSARY.md`, "Position played") for 2025-26 and 2026-27. 2024-25 and earlier keep the roster's position until each season's competition step is run again, so a skater who played out of position there is counted at his listed position. The rule can't see a change of position on a shift where two other skaters on his side are also out of position, and it gives every shift with three listed defensemen to the one who's odd for the largest share of his time.
+From v3.10.0, the position each skater played is found shift by shift (`GLOSSARY.md`, "Position played") for 2023-24 through 2026-27 (2023-24 and 2024-25 from v3.10.2). 2021-22 and 2022-23 have never been scored and aren't on the site. The rule can't see a change of position on a shift where two other skaters on his side are also out of position, and it gives every shift with three listed defensemen to the one who's odd for the largest share of his time.
 
 ## Timelines pad overtime to five minutes
 

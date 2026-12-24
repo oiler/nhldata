@@ -30,7 +30,7 @@ fi
 echo "sync: $SRC -> $DST"
 
 REQUIRED_SEASONS=("2026")
-OPTIONAL_SEASONS=("2025")
+OPTIONAL_SEASONS=("2025" "2024" "2023")  # 2024 and 2023 since v3.10.2
 
 # Everything is staged under one temp dir and checked there. runtime_data/
 # changes only after every required check passes, so a failed sync leaves the
@@ -74,9 +74,8 @@ done
 # 2. Files outside the season tiers: named explicitly, all required, staged
 # and checked the same way.
 OTHER="$STAGE_ROOT/other"
-mkdir -p "$OTHER/2024" "$OTHER/2025"
-for pair in "2024/generated/browser/league.db:2024/league.db" \
-            "2025/generated/browser/edm.db:2025/edm.db" \
+mkdir -p "$OTHER/2025"
+for pair in "2025/generated/browser/edm.db:2025/edm.db" \
             "generated/browser/goalies.db:goalies.db"; do
     from="${pair%%:*}"; to="${pair#*:}"
     if ! cp "$SRC/$from" "$OTHER/$to" 2>/dev/null || [[ ! -s "$OTHER/$to" ]]; then
@@ -107,8 +106,7 @@ for entry in $required_staged; do
     mkdir -p "$DST/$season"
     mv "$stage/league.db" "$stage/player_bursts.csv" "$DST/$season/"
 done
-mkdir -p "$DST/2024" "$DST/2025"
-mv "$OTHER/2024/league.db" "$DST/2024/league.db"
+mkdir -p "$DST/2025"
 mv "$OTHER/2025/edm.db"    "$DST/2025/edm.db"
 mv "$OTHER/goalies.db"     "$DST/goalies.db"
 
