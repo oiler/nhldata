@@ -5,13 +5,14 @@ from dash import html, dash_table, callback, Input, Output
 from dash.dash_table.Format import Format, Scheme
 
 from browser.db import league_query
-from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, season_not_ready
+from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, season_not_ready, register_season_caption, season_results
 from browser.seasons import normalize_season
 from browser.table_style import table_styles
 
 dash.register_page(__name__, path="/teams", name="Teams")
 register_home_away_callback("teams")
 register_season_callback("teams")
+register_season_caption("teams")
 
 _GAMES_SQL = """
 SELECT gameId, gameDate, homeTeam_abbrev, awayTeam_abbrev,
@@ -51,7 +52,7 @@ def layout(**_query):
     return html.Div([
         html.H2("Teams"),
         make_filter_bar("teams", include_home_away=True),
-        html.Div(id="teams-content", **{"aria-live": "polite"}),
+        season_results("teams"),
     ])
 
 

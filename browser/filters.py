@@ -256,3 +256,42 @@ def compute_deployment_metrics(comp_df: pd.DataFrame, ppi_df: pd.DataFrame) -> p
         eligible["fwd_deployment_rate"] = None
 
     return eligible[["ppi", "ppi_plus", "wppi", "wppi_plus", "avg_toi_share", "deployment_rate", "fwd_deployment_rate"]]
+
+
+def _short_date(value) -> str:
+    d = date.fromisoformat(str(value)[:10])
+    return f"{d:%b} {d.day}, {d.year}"
+
+
+def season_caption_text(season, date_start=None, date_end=None) -> str:
+    """'2024-25 · Oct 4, 2024 to Apr 17, 2025': the season and the date range a
+    page's results cover (v3.10.3). Just the season when a date is missing."""
+    label = season_label(normalize_season(season))
+    if not date_start or not date_end:
+        return label
+    return f"{label} \u00b7 {_short_date(date_start)} to {_short_date(date_end)}"
+
+
+def season_results(page_id: str) -> dcc.Loading:
+    """A page's results area: a caption naming the season and dates, and the
+    results, inside one dcc.Loading, so a season switch hides the old season's
+    tables until the new ones arrive (v3.10.3). The caption is computed from the
+    same inputs as the results, and both appear together."""
+    return dcc.Loading(
+        [html.P(id=f"{page_id}-season-caption", className="season-caption"),
+         html.Div(id=f"{page_id}-content", **{"aria-live": "polite"})],
+        delay_show=250,
+        color="#00205B",
+        parent_className="season-results",
+    )
+
+
+def register_season_caption(page_id: str):
+    @callback(
+        Output(f"{page_id}-season-caption", "children"),
+        Input("store-season", "data"),
+        Input(f"{page_id}-date-start", "date"),
+        Input(f"{page_id}-date-end", "date"),
+    )
+    def update_caption(season, date_start, date_end):
+        return season_caption_text(season, date_start, date_end)

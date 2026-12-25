@@ -7,7 +7,7 @@ from dash.dash_table.Format import Format, Scheme
 
 from browser.burst_data import bursts_for, preload_ready_seasons
 from browser.db import has_table, league_query, with_positions
-from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready
+from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready, register_season_caption, season_results
 from browser.metrics import deployed_starts_totals, events_per60, points_per100_shots, position_labels, season_positions
 from browser.seasons import SEASONS, normalize_season
 from browser.table_style import table_styles
@@ -16,6 +16,7 @@ from browser.utils import age_in_season, seconds_to_mmss
 dash.register_page(__name__, path="/skaters", name="Skaters")
 register_home_away_callback("skaters")
 register_season_callback("skaters")
+register_season_caption("skaters")
 
 # Production loads every ready season's bursts at import, so a present-but-empty
 # CSV fails boot and the deploy fails loudly. On this single-machine app that
@@ -63,7 +64,7 @@ def layout(**_query):
                style={"fontSize": "0.85rem", "color": "#6c757d", "textDecoration": "none",
                       "display": "inline-block", "marginBottom": "0.5rem"}),
         make_filter_bar("skaters", include_home_away=True),
-        html.Div(id="skaters-content", **{"aria-live": "polite"}),
+        season_results("skaters"),
     ])
 
 
