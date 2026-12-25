@@ -4,7 +4,7 @@
 
 A patch release after v3.10.2, from oiler's human test on 2026-12-25: the season pages didn't say which season their results show, and after a switch the old season's tables stayed until the new ones arrived. Agreed in chat the same day.
 
-**Status:** shipped 2026-12-25 as Fly v53 (v52 had the flaw described under Progress); waiting for oiler's human test.
+**Status:** shipped 2026-12-25 as Fly v53 (v52 had the flaw described under Progress); human test passed 2026-12-25.
 
 ## What the release changes
 
@@ -44,6 +44,13 @@ A patch release after v3.10.2, from oiler's human test on 2026-12-25: the season
   - v53, with the caption in the results callback: sampling the skaters page every 0.1 seconds over three switches, the old caption stays with the old tables, then both are hidden, then the new caption arrives with the new tables.
 - **Found:** On the first switch after the deploy, the old tables stayed up for 2.4 seconds before the spinner, while the date filter's callback ran on a fresh machine; later switches hid them after about 0.5 seconds. The old caption stays with them, so they never carry the new season's name.
 - **Changed:** The caption moved into the results callback (66a2e9e).
+
+### Human test, 2026-12-25
+
+- **Run by:** oiler.
+- **Result:** Passed, on Fly v53.
+- **Found:** Nothing.
+- **Changed:** Nothing.
 
 ## Close-out
 
