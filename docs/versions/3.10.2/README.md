@@ -6,7 +6,7 @@ A patch release after v3.10.1, agreed with oiler on 2026-12-24: the site offers 
 
 Rulings: D199 and D200 (the position played), D128 (new data reaches the site without a deploy), and D76 (mininet is the only writer of season data).
 
-**Status:** shipped 2026-12-24 as Fly v51; waiting for oiler's publish and human test.
+**Status:** shipped 2026-12-24 as Fly v51; human test passed 2026-12-25.
 
 ## What the release changes
 
@@ -63,6 +63,13 @@ Rulings: D199 and D200 (the position played), D128 (new data reaches the site wi
   - Claude mirrored and ran `sync-runtime-data.sh`: four seasons in the image, the three older ones optional, every check passed; `runtime_data/` is 81 MB. Then `fly deploy --remote-only --no-cache`, and the push of 7eda7cc after it.
   - Live, in headless Chrome at 390 and 1280 pixels: the season bar shows the four seasons and fits; for 2023-24 and 2024-25, the skaters leaderboard loads with ages, games through Apr 18, 2024 and Apr 17, 2025, and the game pages for 2023020100 and 2024020100 show lines and pairs and deployed starts. No console errors beyond the known Bootstrap one.
 - **Found:** While setting up the local check on 2026-12-23, a scratch folder's symlink to `browser/runtime_data/2024` let an `rm` delete the baked `2024/league.db`; `sync-runtime-data.sh` restored it, identical to its source, before any deploy.
+- **Changed:** Nothing.
+
+### Human test and first daily run, 2026-12-25
+
+- **Run by:** oiler (human test); Claude read the 05:00 run's output.
+- **Result:** Passed. The 05:00 run on 7eda7cc published set `20261225T100053Z` with 10 files, the four seasons' databases and bursts plus `edm.db` and `goalies.db`.
+- **Found:** oiler: the skaters and teams pages don't say which season they show, and after switching seasons the old season's tables stay on the page until the new ones load. Proposed as a follow-up.
 - **Changed:** Nothing.
 
 ## Close-out
