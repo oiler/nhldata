@@ -25,7 +25,7 @@ NOT_READY = "2026-27 data isn't available yet."
 ], ids=["games", "teams", "team", "player"])
 def test_season_aware_page_says_not_ready(call, monkeypatch, tmp_path):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    assert call("2026-10-01", "2026-10-31").children == NOT_READY
+    assert call("2026-10-01", "2026-10-31")[-1].children == NOT_READY  # after the season caption (v3.10.3)
 
 
 def _goalies_db(root, season_rows):
@@ -79,7 +79,7 @@ def test_elites_normalizes_query_string_season(monkeypatch):
 
 def test_skaters_not_ready(monkeypatch, tmp_path):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    assert skaters.update_skaters("2026-10-01", "2026-10-31", "all", "2026").children == NOT_READY
+    assert skaters.update_skaters("2026-10-01", "2026-10-31", "all", "2026")[-1].children == NOT_READY
 
 
 def test_attach_bursts_and_age_uses_the_seasons_own_bursts(monkeypatch, tmp_path):

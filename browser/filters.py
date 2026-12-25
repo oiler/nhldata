@@ -1,6 +1,8 @@
 # browser/filters.py
 """Shared filter bar components for browser pages."""
 
+import functools
+import inspect
 from datetime import date
 
 import pandas as pd
@@ -273,25 +275,32 @@ def season_caption_text(season, date_start=None, date_end=None) -> str:
 
 
 def season_results(page_id: str) -> dcc.Loading:
-    """A page's results area: a caption naming the season and dates, and the
-    results, inside one dcc.Loading, so a season switch hides the old season's
-    tables until the new ones arrive (v3.10.3). The caption is computed from the
-    same inputs as the results, and both appear together."""
+    """A page's results area inside a dcc.Loading, so a season switch hides the
+    old season's tables until the new ones arrive (v3.10.3)."""
     return dcc.Loading(
-        [html.P(id=f"{page_id}-season-caption", className="season-caption"),
-         html.Div(id=f"{page_id}-content", **{"aria-live": "polite"})],
+        html.Div(id=f"{page_id}-content", **{"aria-live": "polite"}),
         delay_show=250,
         color="#00205B",
         parent_className="season-results",
     )
 
 
-def register_season_caption(page_id: str):
-    @callback(
-        Output(f"{page_id}-season-caption", "children"),
-        Input("store-season", "data"),
-        Input(f"{page_id}-date-start", "date"),
-        Input(f"{page_id}-date-end", "date"),
-    )
-    def update_caption(season, date_start, date_end):
-        return season_caption_text(season, date_start, date_end)
+def with_season_caption(update):
+    """Put the season caption first in a results callback's output (v3.10.3).
+
+    The caption is rendered by the same callback as the tables, from the same
+    `season`, `date_start`, and `date_end`, so it can't name another season than
+    the data under it. A separate caption callback finished first and named the
+    new season above the old tables for a moment.
+    """
+    signature = inspect.signature(update)
+
+    @functools.wraps(update)
+    def wrapped(*args, **kwargs):
+        bound = signature.bind(*args, **kwargs)
+        children = update(*args, **kwargs)
+        caption = season_caption_text(bound.arguments.get("season"), bound.arguments.get("date_start"),
+                                      bound.arguments.get("date_end"))
+        return [html.P(caption, className="season-caption"), children]
+
+    return wrapped

@@ -6,7 +6,7 @@ from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
 from browser.db import has_table, league_query, player_meta, with_positions
-from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready, register_season_caption, season_results
+from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready, season_results, with_season_caption
 from browser.seasons import normalize_season
 from browser.metrics import (carryover_per_player, deployed_starts_totals, events_per60, corsi_per60,
                              points_per100_shots, position_note, position_split, season_positions)
@@ -17,7 +17,6 @@ from browser.utils import seconds_to_mmss
 dash.register_page(__name__, path_template="/player/<player_id>", name="Player")
 register_home_away_callback("player")
 register_season_callback("player")
-register_season_caption("player")
 
 _GAMES_SQL = """
 SELECT c.gameId, g.gameDate, c.team,
@@ -129,6 +128,7 @@ def layout(player_id=None, **_query):
     Input("player-position", "data"),
     Input("store-season", "data"),
 )
+@with_season_caption
 def update_player(date_start, date_end, home_away, pid, position, season):
     season = normalize_season(season)
     not_ready = season_not_ready(season)

@@ -7,7 +7,7 @@ from dash.dash_table.Format import Format, Scheme
 
 from browser.db import league_query, goalies_query, with_positions
 from browser.metrics import season_positions
-from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready, register_season_caption, season_results
+from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready, season_results, with_season_caption
 from browser.seasons import normalize_season, season_label
 from browser.table_style import table_styles
 from browser.utils import seconds_to_mmss
@@ -15,7 +15,6 @@ from browser.utils import seconds_to_mmss
 dash.register_page(__name__, path_template="/team/<abbrev>", name="Team")
 register_home_away_callback("team")
 register_season_callback("team")
-register_season_caption("team")
 
 _COMP_SQL = """
 SELECT c.playerId,
@@ -190,6 +189,7 @@ def layout(abbrev=None, **_query):
     Input("store-season", "data"),
     Input("goalie-situation", "value"),
 )
+@with_season_caption
 def update_team(date_start, date_end, home_away, abbrev, season, goalie_situation):
     season = normalize_season(season)
     not_ready = season_not_ready(season)

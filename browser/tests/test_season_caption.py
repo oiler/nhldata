@@ -17,3 +17,16 @@ def test_caption_without_dates_is_just_the_season():
 
 def test_caption_normalizes_an_unknown_season():
     assert season_caption_text("../x", None, None) == "2026-27"
+
+
+def test_the_caption_comes_first_in_the_callbacks_output():
+    from browser.filters import with_season_caption
+
+    @with_season_caption
+    def update(date_start, date_end, home_away, season):
+        return f"tables for {season} {home_away}"
+
+    caption, tables = update("2024-10-04", "2025-04-17", "home", "2024")
+    assert caption.children == "2024-25 \u00b7 Oct 4, 2024 to Apr 17, 2025"
+    assert caption.className == "season-caption"
+    assert tables == "tables for 2024 home"
