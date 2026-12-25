@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.10.3] - 2026-12-25
+### Changed
+- The skaters, teams, games, team, and player pages name the season and dates
+  their results cover, such as "2024-25 · Oct 4, 2024 to Apr 17, 2025".
+- After a season switch, the old season's tables are hidden behind a spinner
+  until the new season's arrive, instead of staying on the page.
+
 ## [3.10.2] - 2026-12-24
 ### Added
 - 2023-24 and 2024-25 on the site, in the season bar beside 2025-26 and 2026-27,
