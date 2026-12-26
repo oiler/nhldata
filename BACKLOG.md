@@ -39,6 +39,7 @@ The `PATHWAYS.md` trigger for it, a first internet-facing deployment, fired long
 - **Team page, game log:** the date, such as 2026-09-29, also links to the game page, as "View" does now.
 - **Game page, player tables:** each player's name in the upper section links to the player page, as names in "5v5 lines and pairs" already do.
 - **Games page, one team's games:** the filters pick a home team or an away team, but not every game one team played. Today that takes the team page's game log. Added 2026-12-22.
+- **Season picker as a dropdown:** the season bar's radio buttons (`filter-season` in `browser/app.py`) take two rows on a phone since v3.10.2 added 2023-24 and 2024-25 (121 pixels tall at 390 wide). A dropdown keeps the bar to one row. Added 2026-12-26.
 
 ### `fetch_players` times out in most daily runs
 
