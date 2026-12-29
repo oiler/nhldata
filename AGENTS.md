@@ -37,7 +37,7 @@ NHL game data analytics: a data pipeline that turns public NHL API data into sec
   - `mirror-data.sh`: run on the laptop. It pulls every season folder from mininet and pushes `data/generated/` back.
   - `recheck.py`: fetches the last 7 days' games again and logs the ones the NHL changed, in `data/<season>/recheck/` (v3.8.0). It changes no raw or derived file. A second systemd timer on mininet starts it at 16:00 Eastern.
   - `paths.py`: the one place pipeline and research code find `data/`. `NHL_DATA_DIR` overrides it.
-- `research/<study>/`: a study's code beside its `docs/`. `research/goalies/` holds the goalie models; `research/shooters/` holds the off-wing scripts.
+- `research/<study>/`: a study's code beside its `docs/`. `research/goalies/` holds the goalie models; `research/shooters/` holds the off-wing scripts; `research/inner_fenwick/` tests whether unblocked attempts from at or below the top of the circles predict goals better than Corsi (2026-12-28).
 - `data/`: raw and generated data, one folder per season. Gitignored. mininet holds the copy the pipeline writes, at `~/nhl-data/`; the laptop's `data/` is a mirror of it.
 - `Dockerfile`, `fly.toml`, `.github/`: deployment to Fly.io and the test workflow.
 
