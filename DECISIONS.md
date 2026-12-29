@@ -258,3 +258,9 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 
 - **Ruling:** The skaters leaderboard's "Pos" shows "D/F" or "F/D", majority position first, for a player with at least 10% of his 5v5 seconds at the other position over the games selected. Display only: DPS+ and the player page's rankings keep the majority position (D199). The team page splits players into forward and defense tables and keeps them there.
 - **Why:** oiler, after the v3.10.0 human test, 2026-12-23. A single "D" hid that Hedman (20% at forward), Bauer (24%), and Moore in 2025-26 (25%) also played forward; 10% leaves out skaters like Kempe (1% at defense).
+
+### D207 (2026-12-28): Inner Fenwick goes on the site now; the full analysis in April
+
+- **Ruling:** Inner Fenwick, between the faceoff dots (an unblocked 5v5 attempt from the offensive zone with `|x| >= 54` and `|y| <= 22`), goes on the site now as a labeled experimental stat. The 2026-27 confirmation run and the full write-up follow when the regular season ends, in April 2027. The definitions that run tests are fixed now: between the dots primary, the pre-registered one (at or below the top of the circles, any width) secondary (`research/inner_fenwick/docs/2026-12-28-inner-fenwick-confirmation.md`). The stat goes ahead of the corrections rebuild, which waits for the re-check's log until about 2027-01-02.
+- **Why:** oiler's answer in the Decision Queue, 2026-12-28: "can we queue to add the new stat now and then write up the full analysis in april?" Between the dots is the definition the recommendation named; over 160 team-seasons it predicted future 5v5 goal share at r 0.656, against 0.576 for FF%, but it was chosen after the pre-registered result, so April's run confirms it.
+- **Changes:** the order in `ROADMAP.md`.
