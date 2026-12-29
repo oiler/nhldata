@@ -8,7 +8,7 @@ The roadmap milestone "Inner Fenwick on the site" (D207). Each skater's on-ice i
 
 Rulings: D207 (the stat and its definition), D128 (new data reaches the site without a deploy), D76 (mininet is the only writer of season data). D208 (the names, InF, InA, and InF%).
 
-**Status:** signed off 2026-12-29; built. The older seasons' rebuild on mininet and the deploy are next.
+**Status:** deployed 2026-12-29 as Fly v56; waiting for oiler's human test.
 
 ## What the release changes
 
@@ -88,6 +88,16 @@ Rulings: D207 (the stat and its definition), D128 (new data reaches the site wit
 4. Record in "Results".
 
 ## Results
+
+### Rebuild and deploy, 2026-12-29
+
+- **Run by:** oiler rebuilt the four seasons' `league.db` on mininet and published; Claude deployed, with oiler's approval.
+- **Result:** Deployed as Fly v56.
+  - The builds: `onice_5v5` holds 46,950 rows in 2023-24, 47,218 in 2024-25, 47,218 in 2025-26, and 22,494 in 2026-27 (625 games). The equal counts for 2024-25 and 2025-26 are a coincidence: their Corsi totals (607,337 and 584,534) and inner totals (201,847 and 207,249) differ. Published as set `20261229T141802Z`.
+  - Claude mirrored, ran `sync-runtime-data.sh` (all four seasons passed), and ran `fly deploy --remote-only --no-cache`.
+  - Live, in headless Chrome at 1280 and 390 pixels: McDavid's InF/60 20.6, InA/60 16.2, and InF% 56.0% on the team page and in his player tiles (ranked 121, 80, and 69 of 492) match a sum over the baked `onice_5v5`; his game log shows each game's counts; the leaderboard shows InF%. No console errors beyond the known Bootstrap one, and no sideways scrolling.
+- **Found:** Nothing.
+- **Changed:** Nothing.
 
 ## Close-out
 
