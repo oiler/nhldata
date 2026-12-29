@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.10.5] - 2026-12-28
+### Fixed
+- On a phone or tablet, tapping a column header to sort no longer leaves its
+  glossary tip over the table. Touch screens don't show the header tips; the
+  glossary below each table has every definition.
+
 ## [3.10.4] - 2026-12-28
 ### Added
 - Deployed starts, OZ, NZ, and DZ, in the team page's forward and defense

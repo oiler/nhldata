@@ -4,7 +4,7 @@
 
 A patch release after v3.10.4, from oiler's human test on 2026-12-28: on a phone, tapping a column header to sort left its glossary tip over the table. Agreed in chat the same day.
 
-**Status:** built; waiting for the deploy.
+**Status:** shipped 2026-12-28 as Fly v55; waiting for oiler's human test.
 
 ## What the release changes
 
@@ -29,6 +29,13 @@ A patch release after v3.10.4, from oiler's human test on 2026-12-28: on a phone
 3. Record in "Results".
 
 ## Results
+
+### Deploy, 2026-12-28
+
+- **Run by:** Claude, with oiler's approval of the deploy.
+- **Result:** Deployed as Fly v55 with `fly deploy --remote-only --no-cache`; the baked data was unchanged since v54. Live, in headless Chrome: emulating a phone, a tap on the OZ header sorts the column with no tip and no underline; at 1280 pixels with a mouse, the tip and underline show on hover and a click sorts.
+- **Found:** Nothing.
+- **Changed:** Nothing.
 
 ## Close-out
 
