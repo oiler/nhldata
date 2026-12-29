@@ -109,6 +109,17 @@ The position a skater played, forward or defense, on each shift (v3.10.0). The r
 - **Season position:** the position with most of his 5v5 seconds over the games selected.
 - It reads 5v5 lineups, not what the team calls the position, and doesn't tell center from wing or left from right defense. It covers every season the site shows, from 2023-24.
 
+## Inner Fenwick (InF, InA, InF%), experimental
+
+Unblocked 5v5 shot attempts from between the faceoff dots, at or below the top of the circles, while a skater is on the ice (v3.11.0). Experimental until the 2026-27 season confirms it (`research/inner_fenwick/docs/`).
+
+- **Which attempts:** goals, shots on goal, and missed shots at situation `1551`, from the shooting team's offensive zone, with `|x| >= 54` and `|y| <= 22` on the NHL's coordinates: the top of the circles is 54 feet from the center line, and the dots are 22 feet from the middle of the ice. Blocked shots are left out, because the play-by-play records where they were blocked.
+- **InF and InA:** those attempts by his team and by the other team while he's on the ice, as each player's CF and CA are credited. The player's game log shows each game's counts.
+- **InF/60 and InA/60:** per 60 minutes of his 5v5 time, with the same denominator as CF/60. **InF%:** InF / (InF + InA).
+- **Why it's there:** over 2021-22 through 2025-26, a team's share of these attempts predicted its 5v5 goal share in its other games better than its Corsi or Fenwick share did (r 0.656 against 0.576 for Fenwick, 160 team-seasons). The definition was chosen after a first test, so 2026-27 confirms it.
+- **For a skater it's noisier:** a skater-season has about a third as many inner attempts as Corsi events, and his InF% repeats from odd to even games at r 0.43 against 0.65 for his CF% (2025-26, skaters with 200 minutes or more).
+- **Locations** are recorded by each arena's scorers, who differ slightly; at team level an arena adjustment changed nothing.
+
 ## Deployed starts (OZ, NZ, DZ)
 
 The 5v5 faceoffs a skater was on the ice for, counted by zone from his team's side: offensive (OZ), neutral (NZ), and defensive (DZ) (v3.9.0). Only situation `1551` counts, in both the play-by-play and the timeline at the faceoff's second.

@@ -278,3 +278,28 @@ def position_labels(comp_df: pd.DataFrame, positions: pd.Series) -> pd.Series:
     labels = positions.copy()
     labels[dual] = positions[dual].map({"F": "F/D", "D": "D/F"})
     return labels
+
+
+def inner_fenwick_per60(onice_df: pd.DataFrame, toi_df: pd.DataFrame) -> pd.DataFrame:
+    """On-ice inner Fenwick (v3.11.0, D207, D208): InF/60, InA/60, and InF%, with the
+    same TOI denominator as corsi_per60, over the games that have on-ice rows.
+
+    Args:
+        onice_df: per-(gameId, playerId) with inf, ina.
+        toi_df:   per-(gameId, playerId) with toi_seconds.
+
+    Returns:
+        Indexed by playerId: inf_per60, ina_per60, inf_pct (blank when no inner attempt).
+    """
+    if onice_df.empty or "inf" not in onice_df.columns:
+        return pd.DataFrame(columns=["inf_per60", "ina_per60", "inf_pct"])
+    covered = onice_df[["gameId", "playerId"]].drop_duplicates()
+    toi = toi_df.merge(covered, on=["gameId", "playerId"], how="inner").groupby("playerId")["toi_seconds"].sum()
+    sums = onice_df.groupby("playerId")[["inf", "ina"]].sum().join(toi.rename("toi"))
+    denom = sums["toi"].where(sums["toi"] > 0)
+    total = (sums["inf"] + sums["ina"]).where((sums["inf"] + sums["ina"]) > 0)
+    return pd.DataFrame({
+        "inf_per60": sums["inf"] * 3600 / denom,
+        "ina_per60": sums["ina"] * 3600 / denom,
+        "inf_pct":   sums["inf"] / total,
+    })

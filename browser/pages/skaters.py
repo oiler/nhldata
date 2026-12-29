@@ -6,9 +6,10 @@ from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
 from browser.burst_data import bursts_for, preload_ready_seasons
-from browser.db import has_table, league_query, with_positions
+from browser.db import has_inner_fenwick, has_table, league_query, with_positions
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready, season_results, with_season_caption
-from browser.metrics import deployed_starts_totals, events_per60, points_per100_shots, position_labels, season_positions
+from browser.metrics import (deployed_starts_totals, events_per60, inner_fenwick_per60, points_per100_shots,
+                             position_labels, season_positions)
 from browser.seasons import SEASONS, normalize_season
 from browser.table_style import table_styles
 from browser.utils import age_in_season, seconds_to_mmss
@@ -168,6 +169,13 @@ def update_skaters(date_start, date_end, home_away, season):
         for col in ("oz", "nz", "dz"):
             grouped[col] = grouped[col].fillna(0).astype(int)
 
+    # Inner Fenwick share (v3.11.0), over the same games; left out for a league.db without it.
+    has_inner = has_inner_fenwick(season)
+    if has_inner:
+        onice = league_query("SELECT gameId, playerId, inf, ina FROM onice_5v5", season=season)
+        onice = onice.merge(valid_games[["gameId", "playerId"]].drop_duplicates(), on=["gameId", "playerId"])
+        grouped = grouped.join(inner_fenwick_per60(onice, comp_df[["gameId", "playerId", "toi_seconds"]])[["inf_pct"]])
+
     grouped = attach_bursts_and_age(grouped, season)
 
     df = grouped.reset_index()
@@ -219,6 +227,9 @@ def update_skaters(date_start, date_end, home_away, season):
     if has_starts:
         columns += [{"name": z.upper(), "id": z, "type": "numeric"} for z in ("oz", "nz", "dz")]
         display_cols += ["oz", "nz", "dz"]
+    if has_inner:
+        columns.append({"name": "InF%", "id": "inf_pct", "type": "numeric", "format": FormatTemplate.percentage(1).nully("—")})
+        display_cols.append("inf_pct")
 
     return html.Div(
         dash_table.DataTable(

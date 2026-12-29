@@ -264,3 +264,8 @@ The project's rulings, one entry each. Controlling: `AGENTS.md` names this file.
 - **Ruling:** Inner Fenwick, between the faceoff dots (an unblocked 5v5 attempt from the offensive zone with `|x| >= 54` and `|y| <= 22`), goes on the site now as a labeled experimental stat. The 2026-27 confirmation run and the full write-up follow when the regular season ends, in April 2027. The definitions that run tests are fixed now: between the dots primary, the pre-registered one (at or below the top of the circles, any width) secondary (`research/inner_fenwick/docs/2026-12-28-inner-fenwick-confirmation.md`). The stat goes ahead of the corrections rebuild, which waits for the re-check's log until about 2027-01-02.
 - **Why:** oiler's answer in the Decision Queue, 2026-12-28: "can we queue to add the new stat now and then write up the full analysis in april?" Between the dots is the definition the recommendation named; over 160 team-seasons it predicted future 5v5 goal share at r 0.656, against 0.576 for FF%, but it was chosen after the pre-registered result, so April's run confirms it.
 - **Changes:** the order in `ROADMAP.md`.
+
+### D208 (2026-12-29): The inner Fenwick stats' names
+
+- **Ruling:** InF, InA, and InF%: on-ice inner Fenwick for, against, and share; InF/60 and InA/60 for the rates. The glossary calls them "Inner Fenwick for, against, and share."
+- **Why:** oiler accepted the recommendation, 2026-12-29. On the site a leading "i" means a skater's own numbers (iSA/60, iTOI%), and other sites use iFF for a player's own Fenwick, so iFf would read as the attempts he took.

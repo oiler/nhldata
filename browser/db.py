@@ -51,6 +51,14 @@ def has_table(name: str, season: str = DEFAULT_SEASON) -> bool:
     return not found.empty
 
 
+def has_inner_fenwick(season: str = DEFAULT_SEASON) -> bool:
+    """Whether the season's onice_5v5 has inner Fenwick (v3.11.0)."""
+    if not has_table("onice_5v5", season):
+        return False
+    found = league_query("SELECT name FROM pragma_table_info('onice_5v5') WHERE name = 'inf'", season=season)
+    return not found.empty
+
+
 def has_positions(season: str = DEFAULT_SEASON) -> bool:
     """Whether the season's competition table has the position played (v3.10.0)."""
     found = league_query("SELECT name FROM pragma_table_info('competition') WHERE name = 'fwd_seconds'",

@@ -1,6 +1,8 @@
 """Deployed starts in the team page's skater tables (v3.10.4)."""
 import pandas as pd
 
+from browser import app  # noqa: F401 — registers pages so they can be imported
+
 from browser.pages.team import _make_position_table
 
 

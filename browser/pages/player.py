@@ -5,11 +5,12 @@ from dash import html, dash_table, callback, Input, Output, dcc
 from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
-from browser.db import has_table, league_query, player_meta, with_positions
+from browser.db import has_inner_fenwick, has_table, league_query, player_meta, with_positions
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready, season_results, with_season_caption
 from browser.seasons import normalize_season
 from browser.metrics import (carryover_per_player, deployed_starts_totals, events_per60, corsi_per60,
-                             points_per100_shots, position_note, position_split, season_positions)
+                             inner_fenwick_per60, points_per100_shots, position_note, position_split,
+                             season_positions)
 from browser.runtime_paths import player_bursts_csv
 from browser.table_style import table_styles
 from browser.utils import seconds_to_mmss
@@ -77,6 +78,7 @@ _ALL_COMP_HA_AWAY = " AND c.team = g.awayTeam_abbrev"
 
 _EVENTS_SQL = "SELECT gameId, playerId, hits, blocks, takeaways, giveaways, ishots FROM events_5v5"
 _ONICE_SQL = "SELECT gameId, playerId, cf, ca FROM onice_5v5"
+_ONICE_INNER_SQL = "SELECT gameId, playerId, cf, ca, inf, ina FROM onice_5v5"  # v3.11.0
 
 ISA_RANK_MIN = 50  # min 5v5 individual shot attempts in window to qualify for the P/100iSA rank
 
@@ -202,7 +204,7 @@ def update_player(date_start, date_end, home_away, pid, position, season):
             all_comp_sql += _ALL_COMP_HA_AWAY
         all_comp_df = league_query(with_positions(all_comp_sql, season), params=(date_start, date_end), season=season)
         events_df = league_query(_EVENTS_SQL, season=season)
-        onice_df = league_query(_ONICE_SQL, season=season)
+        onice_df = league_query(_ONICE_INNER_SQL if has_inner_fenwick(season) else _ONICE_SQL, season=season)
 
         ppi_val = ppi_plus_val = wppi_plus_val = None
         if not ppi_df.empty:
@@ -236,6 +238,7 @@ def update_player(date_start, date_end, home_away, pid, position, season):
         ranks = {}
         sb_a60 = max_mph = dpl_val = dps_val = None
         hits60 = blocks60 = tk60 = gv60 = cf60 = ca60 = cf_pct_val = isa60 = p100 = None
+        inf60 = ina60 = inf_pct_val = None
         if not league_comp_df.empty:
             lg = league_comp_df.groupby("playerId").agg(
                 games_played=("gameId", "nunique"),
@@ -308,6 +311,8 @@ def update_player(date_start, date_end, home_away, pid, position, season):
                     how="inner",
                 )
                 lg = lg.join(corsi_per60(pool_onice, pool_games))
+                if "inf" in pool_onice.columns:  # inner Fenwick (v3.11.0)
+                    lg = lg.join(inner_fenwick_per60(pool_onice, pool_games))
 
             if not lg_metrics.empty:
                 rate_col = "fwd_deployment_rate" if position == "F" else "deployment_rate"
@@ -351,6 +356,9 @@ def update_player(date_start, date_end, home_away, pid, position, season):
                 "CF/60":       _rank("cf_per60"),
                 "CA/60":       _rank("ca_per60", ascending=True),
                 "CF%":         _rank("cf_pct"),
+                "InF/60":      _rank("inf_per60"),
+                "InA/60":      _rank("ina_per60", ascending=True),
+                "InF%":        _rank("inf_pct"),
             }
 
             def _pool_val(col):
@@ -370,6 +378,9 @@ def update_player(date_start, date_end, home_away, pid, position, season):
             cf60        = _pool_val("cf_per60")
             ca60        = _pool_val("ca_per60")
             cf_pct_val  = _pool_val("cf_pct")
+            inf60       = _pool_val("inf_per60")
+            ina60       = _pool_val("ina_per60")
+            inf_pct_val = _pool_val("inf_pct")
             isa60       = _pool_val("ishots_per60")
             p100        = _pool_val("p_per100")
 
@@ -425,6 +436,11 @@ def update_player(date_start, date_end, home_away, pid, position, season):
                 stat_cell("CF/60", _fmt(cf60, 1), ranks.get("CF/60")),
                 stat_cell("CA/60", _fmt(ca60, 1), ranks.get("CA/60")),
                 stat_cell("CF%", _fmt((cf_pct_val or 0) * 100, 1) + "%" if cf_pct_val is not None else "—", ranks.get("CF%")),
+                *([stat_cell("InF/60", _fmt(inf60, 1), ranks.get("InF/60")),
+                   stat_cell("InA/60", _fmt(ina60, 1), ranks.get("InA/60")),
+                   stat_cell("InF%", _fmt(inf_pct_val * 100, 1) + "%" if inf_pct_val is not None else "—",
+                             ranks.get("InF%"))]
+                  if "inf" in onice_df.columns else []),
                 *[stat_cell(label, value) for label, value in starts_cells],
             ], style={
                 "display": "flex", "flexWrap": "wrap", "gap": "0.25rem",
@@ -437,6 +453,14 @@ def update_player(date_start, date_end, home_away, pid, position, season):
     game_starts = ({} if starts_df is None else
                    {int(s.gameId): {"oz": int(s.oz), "nz": int(s.nz), "dz": int(s.dz)}
                     for s in starts_df.itertuples()})
+    # Inner Fenwick per game (v3.11.0): raw counts and the game's share.
+    game_inner = {}
+    if has_inner_fenwick(season):
+        mine = league_query("SELECT gameId, inf, ina FROM onice_5v5 WHERE playerId = ?", params=(pid,), season=season)
+        for g in mine.itertuples():
+            total = int(g.inf) + int(g.ina)
+            game_inner[int(g.gameId)] = {"inf": int(g.inf), "ina": int(g.ina),
+                                         "inf_pct": round(int(g.inf) / total, 4) if total else None}
     game_notes = ({} if "listed_position" not in comp_df.columns else
                   {int(c.gameId): position_note(c.position, c.listed_position, c.fwd_seconds, c.def_seconds)
                    for c in comp_df.itertuples()})
@@ -469,6 +493,7 @@ def update_player(date_start, date_end, home_away, pid, position, season):
             "deployment_score": int(r["deployment_score"]) if r["deployment_score"] is not None else None,
             **game_starts.get(r["gameId"], {"oz": 0, "nz": 0, "dz": 0}),
             "played":         game_notes.get(int(r["gameId"]), ""),
+            **game_inner.get(int(r["gameId"]), {"inf": None, "ina": None, "inf_pct": None}),
         })
 
     _ci = {"case": "insensitive"}
@@ -488,6 +513,12 @@ def update_player(date_start, date_end, home_away, pid, position, season):
     ]
     if starts_df is not None:
         columns += [{"name": z.upper(), "id": z, "type": "numeric"} for z in ("oz", "nz", "dz")]
+    if game_inner:  # inner Fenwick (v3.11.0): each game's counts
+        columns += [
+            {"name": "InF", "id": "inf", "type": "numeric"},
+            {"name": "InA", "id": "ina", "type": "numeric"},
+            {"name": "InF%", "id": "inf_pct", "type": "numeric", "format": FormatTemplate.percentage(1).nully("—")},
+        ]
     if any(r["played"] for r in rows):  # v3.10.0: games out of position
         columns.insert(8, {"name": "Played", "id": "played", "type": "text", "filter_options": _ci})
 

@@ -388,6 +388,20 @@ def build_events_5v5_table(conn):
 
 
 _CORSI_TYPES = {"shot-on-goal", "missed-shot", "blocked-shot", "goal"}
+ONICE_COLUMNS = ["gameId", "playerId", "cf", "ca", "inf", "ina"]
+# Inner Fenwick (v3.11.0, D207): between the faceoff dots, at or below the top of
+# the circles. Dots 69 feet from center line and 22 from the middle of the ice;
+# circles' radius 15.
+INNER_X = 54
+INNER_Y = 22
+
+
+def is_inner(kind, zone, x, y) -> bool:
+    """An unblocked attempt from the shooter's offensive zone between the dots, at or below
+    the top of the circles. A blocked shot records where it was blocked, so never counts."""
+    if kind == "blocked-shot" or zone != "O" or pd.isna(x) or pd.isna(y):
+        return False
+    return abs(float(x)) >= INNER_X and abs(float(y)) <= INNER_Y
 
 
 def _mmss_to_secs(value):
@@ -402,7 +416,7 @@ def corsi_for_game(flat_df, timeline_rows, game_id):
     shooter at the event's second. Returns empty if the timeline is missing.
     """
     if not timeline_rows:
-        return pd.DataFrame(columns=["gameId", "playerId", "cf", "ca"])
+        return pd.DataFrame(columns=ONICE_COLUMNS)
 
     # (period, secondsIntoPeriod) -> (away_list, home_list)
     onice = {}
@@ -412,10 +426,10 @@ def corsi_for_game(flat_df, timeline_rows, game_id):
         home = [int(p) for p in row["homeSkaters"].split("|")] if row.get("homeSkaters") else []
         onice[key] = (away, home)
 
-    counts = {}  # playerId -> {"cf": int, "ca": int}
+    counts = {}  # playerId -> {"cf", "ca", "inf", "ina"}
 
     def _bump(pid, key):
-        counts.setdefault(pid, {"cf": 0, "ca": 0})[key] += 1
+        counts.setdefault(pid, {"cf": 0, "ca": 0, "inf": 0, "ina": 0})[key] += 1
 
     corsi = flat_df[
         flat_df["typeDescKey"].isin(_CORSI_TYPES)
@@ -438,13 +452,19 @@ def corsi_for_game(flat_df, timeline_rows, game_id):
             for_side, against_side = away, home
         else:
             continue  # shooter not on ice at that second; skip
+        inner = is_inner(e["typeDescKey"], e.get("details.zoneCode"), e.get("details.xCoord"),
+                         e.get("details.yCoord"))
         for p in for_side:
             _bump(p, "cf")
+            if inner:
+                _bump(p, "inf")
         for p in against_side:
             _bump(p, "ca")
+            if inner:
+                _bump(p, "ina")
 
     records = [{"gameId": game_id, "playerId": pid, **v} for pid, v in counts.items()]
-    return pd.DataFrame(records, columns=["gameId", "playerId", "cf", "ca"])
+    return pd.DataFrame(records, columns=ONICE_COLUMNS)
 
 
 # A unit is listed only if it played one unbroken 5v5 stretch at least this long
@@ -653,7 +673,7 @@ def build_onice_5v5_table(conn):
         unit_frames.append(units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_id,
                                           flips.get(game_id)))
         start_frames.append(deployed_starts_for_game(flat_df, timeline_rows, game_id, home_id))
-    onice = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["gameId", "playerId", "cf", "ca"])
+    onice = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=ONICE_COLUMNS)
     onice.to_sql("onice_5v5", conn, if_exists="replace", index=False)
     units = (pd.concat(unit_frames, ignore_index=True) if unit_frames
              else pd.DataFrame(columns=UNIT_COLUMNS))

@@ -179,3 +179,37 @@ def test_points_per100_shots_ratio_and_floor():
     assert round(out.loc[2, "p_per100"], 1) == 15.0          # 3 * 100 / 20
     assert pd.isna(out.loc[2, "p_per100_ranked"])            # 20 < 50 -> unranked
     assert pd.isna(out.loc[3, "p_per100"])                   # 0 attempts -> NaN value
+
+
+# Inner Fenwick (v3.11.0): between the dots, at or below the top of the circles.
+def test_is_inner_bounds():
+    from pipeline.build_dbs.build_league_db import is_inner
+    assert is_inner("shot-on-goal", "O", 54, 22) and is_inner("goal", "O", -89, -22)
+    assert not is_inner("shot-on-goal", "O", 53, 0)    # above the top of the circles
+    assert not is_inner("shot-on-goal", "O", 70, 23)   # wider than the dots
+    assert not is_inner("blocked-shot", "O", 70, 0)    # blocked: the spot is the block's
+    assert not is_inner("missed-shot", "D", 70, 0)     # not the shooter's offensive zone
+    assert not is_inner("shot-on-goal", "O", None, 0)
+
+
+def test_corsi_for_game_counts_inner_fenwick_on_ice():
+    timeline = [{"period": "1", "secondsIntoPeriod": str(s), "situationCode": "1551",
+                 "awaySkaters": "200|201|202|203|204", "homeSkaters": "100|101|102|103|104"}
+                for s in (10, 20, 30)]
+    flat = pd.DataFrame([
+        # home inner shot, away wide shot, home blocked shot from an inner spot
+        _ev(typeDescKey="shot-on-goal", situationCode="1551", timeInPeriod="00:10",
+            **{"periodDescriptor.number": 1, "details.shootingPlayerId": 100,
+               "details.zoneCode": "O", "details.xCoord": 75, "details.yCoord": 5}),
+        _ev(typeDescKey="missed-shot", situationCode="1551", timeInPeriod="00:20",
+            **{"periodDescriptor.number": 1, "details.shootingPlayerId": 200,
+               "details.zoneCode": "O", "details.xCoord": -70, "details.yCoord": 30}),
+        _ev(typeDescKey="blocked-shot", situationCode="1551", timeInPeriod="00:30",
+            **{"periodDescriptor.number": 1, "details.shootingPlayerId": 101,
+               "details.zoneCode": "D", "details.xCoord": 70, "details.yCoord": 0}),
+    ])
+    raw = corsi_for_game(flat, timeline, game_id=99)
+    assert list(raw.columns) == ["gameId", "playerId", "cf", "ca", "inf", "ina"]
+    out = raw.set_index("playerId")
+    assert (out.loc[100, "cf"], out.loc[100, "ca"], out.loc[100, "inf"], out.loc[100, "ina"]) == (2, 1, 1, 0)
+    assert (out.loc[200, "inf"], out.loc[200, "ina"]) == (0, 1)

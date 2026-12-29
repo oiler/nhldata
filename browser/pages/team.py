@@ -5,8 +5,8 @@ from dash import html, dash_table, callback, Input, Output, dcc
 from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
-from browser.db import goalies_query, has_table, league_query, with_positions
-from browser.metrics import deployed_starts_totals, season_positions
+from browser.db import goalies_query, has_inner_fenwick, has_table, league_query, with_positions
+from browser.metrics import deployed_starts_totals, inner_fenwick_per60, season_positions
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready, season_results, with_season_caption
 from browser.seasons import normalize_season, season_label
 from browser.table_style import table_styles
@@ -109,6 +109,13 @@ def _goalie_environment_section(season, team, situation):
     ])
 
 
+_INNER_COLUMNS = [
+    {"name": "InF/60", "id": "inf_per60", "type": "numeric", "format": Format(precision=1, scheme=Scheme.fixed).nully("—")},
+    {"name": "InA/60", "id": "ina_per60", "type": "numeric", "format": Format(precision=1, scheme=Scheme.fixed).nully("—")},
+    {"name": "InF%", "id": "inf_pct", "type": "numeric", "format": FormatTemplate.percentage(1).nully("—")},
+]
+
+
 def _make_position_table(df, pos="F"):
     """Build a single sortable DataTable for one position group."""
     df = df.copy()
@@ -141,6 +148,11 @@ def _make_position_table(df, pos="F"):
         for offset, z in enumerate(("oz", "nz", "dz")):
             columns.insert(at + offset, {"name": z.upper(), "id": z, "type": "numeric"})
             display_cols.insert(at + offset, z)
+    if "inf_pct" in df.columns:  # inner Fenwick (v3.11.0), after the starts
+        at = display_cols.index("dz") + 1 if "dz" in display_cols else display_cols.index("toi_display") + 1
+        for offset, col in enumerate(_INNER_COLUMNS):
+            columns.insert(at + offset, col)
+            display_cols.insert(at + offset, col["id"])
     if pos == "F":
         columns.append({"name": "DPL",  "id": "avg_line",            "type": "numeric", "format": Format(precision=2, scheme=Scheme.fixed)})
         columns.append({"name": "DPS+", "id": "fwd_deployment_rate", "type": "numeric", "format": Format(precision=1, scheme=Scheme.fixed).nully("—")})
@@ -260,6 +272,12 @@ def update_team(date_start, date_end, home_away, abbrev, season, goalie_situatio
             grouped = grouped.join(deployed_starts_totals(starts_df, comp_df[["playerId", "gameId"]]))
             for col in ("oz", "nz", "dz"):
                 grouped[col] = grouped[col].fillna(0).astype(int)
+
+        # Inner Fenwick (v3.11.0), over the same games; left out for a league.db without it.
+        if has_inner_fenwick(season):
+            onice = league_query("SELECT gameId, playerId, inf, ina FROM onice_5v5", season=season)
+            onice = onice.merge(comp_df[["gameId", "playerId"]].drop_duplicates(), on=["gameId", "playerId"])
+            grouped = grouped.join(inner_fenwick_per60(onice, comp_df[["gameId", "playerId", "toi_seconds"]]))
 
         player_df = grouped.reset_index().sort_values("toi_per_game", ascending=False)
         for col, dec in [("ppi", 2), ("ppi_plus", 1), ("wppi_plus", 1), ("avg_line", 2), ("deployment_rate", 1), ("fwd_deployment_rate", 1)]:
