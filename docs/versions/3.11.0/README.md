@@ -2,6 +2,8 @@
 
 **Created:** 2026-12-29 08:00
 
+**Last modified:** 2026-12-29 08:20
+
 The roadmap milestone "Inner Fenwick on the site" (D207). Each skater's on-ice inner Fenwick at 5v5: the unblocked attempts from between the faceoff dots, at or below the top of the circles, for and against while he's on the ice, and his team's share of them. Labeled experimental until the April 2027 confirmation (`research/inner_fenwick/docs/2026-12-28-inner-fenwick-confirmation.md`).
 
 Rulings: D207 (the stat and its definition), D128 (new data reaches the site without a deploy), D76 (mininet is the only writer of season data). Open: D208 in the Decision Queue, the stats' names.
@@ -14,9 +16,9 @@ Rulings: D207 (the stat and its definition), D128 (new data reaches the site wit
 |---|---|
 | `pipeline/build_dbs/build_league_db.py` | `corsi_for_game` also counts on-ice inner Fenwick for and against; `onice_5v5` gains `iff` and `ifa`. |
 | `pipeline/build_dbs/tests/` | Tests for the inner rule and the on-ice counts. |
-| `browser/metrics.py` | The inner share, beside `corsi_per60`. |
-| `browser/pages/team.py` | iFf, iFa, and iF% in both skater tables. |
-| `browser/pages/player.py` | iFf, iFa, and iF% in the season summary and the game log. |
+| `browser/metrics.py` | `inner_fenwick_per60`, beside `corsi_per60`: iFf/60, iFa/60, and iF% over a set of games. |
+| `browser/pages/team.py` | iFf/60, iFa/60, and iF% in both skater tables. |
+| `browser/pages/player.py` | iFf/60, iFa/60, and iF% in the season summary; iFf, iFa, and iF% in the game log. |
 | `browser/pages/skaters.py` | iF%. |
 | `browser/glossary.py`, `GLOSSARY.md`, `docs/data-limitations.md` | The definitions, the experimental label, and the location caveats. |
 
@@ -27,7 +29,8 @@ Rulings: D207 (the stat and its definition), D128 (new data reaches the site wit
 - **iFf:** unblocked 5v5 attempts by the skater's team while he's on the ice, from the offensive zone with `|x| >= 54` and `|y| <= 22`: between the faceoff dots, at or below the top of the circles. Goals count.
 - **iFa:** the same, by the other team while he's on the ice.
 - **iF%:** iFf / (iFf + iFa). Blank when both are 0.
-- Counts, as asked, not rates: the summary and the leaderboard already show 5v5 TOI beside them.
+- **iFf/60 and iFa/60:** the counts per 60 minutes of the skater's 5v5 time on ice, over the games selected. The denominator is the one CF/60 uses, `corsi_per60` in `browser/metrics.py`: his `toi_seconds`, over only the games that have on-ice rows.
+- **Rates over a range of games, totals in a single game** (oiler, 2026-12-29): the team page's tables and the player page's season summary cover many games, so they show iFf/60, iFa/60, and iF%; the player page's game log shows each game's iFf, iFa, and iF%. A single game's rate swings with a few minutes of ice time, and its count is what happened.
 - Only `1551`, as every 5v5 stat. Blocked shots are left out, because the play-by-play records where they were blocked.
 
 ### The names (D208)
@@ -43,9 +46,9 @@ Rulings: D207 (the stat and its definition), D128 (new data reaches the site wit
 
 ### The pages
 
-- **Team page** (`/team/<abbrev>`): iFf, iFa, and iF% in the forward and defense tables, after OZ, NZ, and DZ, over the team's games in the filters.
-- **Player page** (`/player/<id>`): three tiles in the season summary, beside CF/60 and CF%, with a league rank on iF% among players at his season position (D199) with at least the page's usual minimum; and three game-log columns.
-- **Skaters leaderboard** (`/skaters`): iF% only, summed over the filters' games.
+- **Team page** (`/team/<abbrev>`): iFf/60, iFa/60, and iF% in the forward and defense tables, after OZ, NZ, and DZ, over the team's games in the filters.
+- **Player page** (`/player/<id>`): iFf/60, iFa/60, and iF% as three tiles in the season summary, beside CF/60, CA/60, and CF%, each with a league rank among players at his season position (D199), as the CF tiles are ranked; and iFf, iFa, and iF% as three game-log columns.
+- **Skaters leaderboard** (`/skaters`): iF% only, over the filters' games.
 
 ### Experimental
 
@@ -61,7 +64,7 @@ Rulings: D207 (the stat and its definition), D128 (new data reaches the site wit
 ### What this release doesn't do
 
 - Team-level inner Fenwick on the teams or team pages' team rows, or lines and pairs. Easy to add later from the same counts.
-- Rates per 60, or a rink adjustment, which the study found changes nothing at team level.
+- A rink adjustment, which the study found changes nothing at team level.
 
 ### Order of work
 
@@ -72,8 +75,8 @@ Rulings: D207 (the stat and its definition), D128 (new data reaches the site wit
 
 ## Human test
 
-1. On `/team/EDM`, check iFf, iFa, and iF% in both skater tables, and that iF% is iFf over iFf plus iFa.
-2. On McDavid's page, check the three tiles and the game-log columns; narrow the dates and check the tiles change.
+1. On `/team/EDM`, check iFf/60, iFa/60, and iF% in both skater tables.
+2. On McDavid's page, check the three tiles show per-60 rates with ranks, and the game log shows each game's iFf, iFa, and iF%; in one game, check iF% is iFf over iFf plus iFa; narrow the dates and check the tiles change.
 3. On `/skaters`, check the iF% column, and that its header's definition says "Experimental."
 4. Record in "Results".
 
