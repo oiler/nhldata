@@ -6,7 +6,7 @@ A patch release after v3.10.3, agreed with oiler in chat on 2026-12-28: the team
 
 Rulings: D194 (deployed starts).
 
-**Status:** built; waiting for the deploy.
+**Status:** shipped 2026-12-28 as Fly v54; waiting for oiler's human test.
 
 ## What the release changes
 
@@ -32,6 +32,13 @@ Rulings: D194 (deployed starts).
 3. Record in "Results".
 
 ## Results
+
+### Deploy, 2026-12-28
+
+- **Run by:** Claude, with oiler's approval of the deploy.
+- **Result:** Deployed as Fly v54 with `fly deploy --remote-only --no-cache`, after a fresh mirror and `sync-runtime-data.sh` (2026-27 through 2026-12-27, 618 games; all four seasons passed). Live, in headless Chrome at 1280 and 390 pixels: both of TBL's skater tables show OZ, NZ, and DZ, and Hedman's 119, 141, and 79 match a sum over `starts_5v5` for his TBL games. No console errors beyond the known Bootstrap one.
+- **Found:** Nothing.
+- **Changed:** Nothing.
 
 ## Close-out
 

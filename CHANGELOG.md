@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.10.4] - 2026-12-28
+### Added
+- Deployed starts, OZ, NZ, and DZ, in the team page's forward and defense
+  tables, over the team's games in the date range and home or away filter.
+
 ## [3.10.3] - 2026-12-25
 ### Changed
 - The skaters, teams, games, team, and player pages name the season and dates
