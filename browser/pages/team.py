@@ -5,8 +5,8 @@ from dash import html, dash_table, callback, Input, Output, dcc
 from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
-from browser.db import league_query, goalies_query, with_positions
-from browser.metrics import season_positions
+from browser.db import goalies_query, has_table, league_query, with_positions
+from browser.metrics import deployed_starts_totals, season_positions
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready, season_results, with_season_caption
 from browser.seasons import normalize_season, season_label
 from browser.table_style import table_styles
@@ -136,6 +136,11 @@ def _make_position_table(df, pos="F"):
         "toi_display", "avg_toi_share", "avg_itoi_pct",
         "ppi", "ppi_plus", "wppi_plus",
     ]
+    if "oz" in df.columns:  # deployed starts (v3.10.4), after 5v5 TOI/GP
+        at = display_cols.index("toi_display") + 1
+        for offset, z in enumerate(("oz", "nz", "dz")):
+            columns.insert(at + offset, {"name": z.upper(), "id": z, "type": "numeric"})
+            display_cols.insert(at + offset, z)
     if pos == "F":
         columns.append({"name": "DPL",  "id": "avg_line",            "type": "numeric", "format": Format(precision=2, scheme=Scheme.fixed)})
         columns.append({"name": "DPS+", "id": "fwd_deployment_rate", "type": "numeric", "format": Format(precision=1, scheme=Scheme.fixed).nully("—")})
@@ -248,6 +253,13 @@ def update_team(date_start, date_end, home_away, abbrev, season, goalie_situatio
         for c in ["total_goals", "total_assists", "total_points"]:
             grouped[c] = grouped[c].fillna(0).astype(int) if c in grouped.columns else 0
         grouped["p_per_60"] = grouped["total_points"] * 3600 / grouped["total_toi"].where(grouped["total_toi"] > 0)
+
+        # Deployed starts (v3.10.4), over the same games for this team; left out for a league.db without them.
+        if has_table("starts_5v5", season):
+            starts_df = league_query("SELECT gameId, playerId, oz, nz, dz FROM starts_5v5", season=season)
+            grouped = grouped.join(deployed_starts_totals(starts_df, comp_df[["playerId", "gameId"]]))
+            for col in ("oz", "nz", "dz"):
+                grouped[col] = grouped[col].fillna(0).astype(int)
 
         player_df = grouped.reset_index().sort_values("toi_per_game", ascending=False)
         for col, dec in [("ppi", 2), ("ppi_plus", 1), ("wppi_plus", 1), ("avg_line", 2), ("deployment_rate", 1), ("fwd_deployment_rate", 1)]:
