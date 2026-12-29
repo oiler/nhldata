@@ -417,3 +417,14 @@ code { font-family: var(--font-mono); }
   margin: 0.25rem 0 0.75rem;
 }
 .season-results { min-height: 4rem; }
+
+/* ---- Header glossary tips on touch screens (v3.10.5) ----
+   The tips stay up until the pointer leaves the header (table_style.py sets no
+   duration), and a touch screen has no pointer to leave, so a tap to sort left
+   the tip over the table. Devices that can't hover don't show them, nor the
+   dotted underline that marks a header with one; the glossary below each table
+   has every definition. !important outranks the DataTable's inline styles. */
+@media (hover: none) {
+  .dash-tooltip { display: none !important; }
+  th.dash-header { text-decoration: none !important; cursor: auto !important; }
+}
