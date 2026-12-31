@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.11.1] - 2026-12-31
+### Changed
+- The player page ranks a skater only against players with at least a third of
+  a team's games in the selected range (14 over the season so far), not 5, so a
+  handful of games can't rank ahead of a full season. The summary says how many
+  games the ranks need.
+
 ## [3.11.0] - 2026-12-31
 ### Added
 - Inner Fenwick, an experimental stat: the unblocked 5v5 attempts from between
