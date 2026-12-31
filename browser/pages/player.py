@@ -9,7 +9,7 @@ from browser.db import has_inner_fenwick, has_table, league_query, player_meta, 
 from browser.filters import make_filter_bar, register_home_away_callback, register_season_callback, compute_deployment_metrics, season_not_ready, season_results, with_season_caption
 from browser.seasons import normalize_season
 from browser.metrics import (carryover_per_player, deployed_starts_totals, events_per60, corsi_per60,
-                             inner_fenwick_per60, points_per100_shots, position_note, position_split,
+                             inner_fenwick_per60, points_per100_shots, position_note, position_split, rank_min_games,
                              season_positions)
 from browser.runtime_paths import player_bursts_csv
 from browser.table_style import table_styles
@@ -239,13 +239,14 @@ def update_player(date_start, date_end, home_away, pid, position, season):
         sb_a60 = max_mph = dpl_val = dps_val = None
         hits60 = blocks60 = tk60 = gv60 = cf60 = ca60 = cf_pct_val = isa60 = p100 = None
         inf60 = ina60 = inf_pct_val = None
+        min_games = rank_min_games(all_comp_df)  # v3.11.1: a third of a team's games in the range
         if not league_comp_df.empty:
             lg = league_comp_df.groupby("playerId").agg(
                 games_played=("gameId", "nunique"),
                 total_toi=("toi_seconds", "sum"),
                 total_all_toi=("total_toi_seconds", "sum"),
             )
-            lg = lg[lg["games_played"] >= 5]
+            lg = lg[lg["games_played"] >= min_games]
             lg["toi_per_game"] = lg["total_toi"] / lg["games_played"]
 
             # TOI share per player
@@ -409,6 +410,8 @@ def update_player(date_start, date_end, home_away, pid, position, season):
 
         summary_section = html.Div([
             html.H4("Season Summary", style={"marginBottom": "0.5rem"}),
+            html.P(f"Ranks are among {'forwards' if position == 'F' else 'defensemen'} with at least {min_games} "
+                   f"{'game' if min_games == 1 else 'games'} in this range.", className="season-caption"),
             html.P(f"Position: {position_text}", style={"marginBottom": "0.5rem"}) if position_text else None,
             html.Div([
                 stat_cell("GP", gp, ranks.get("GP")),

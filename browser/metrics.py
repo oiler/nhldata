@@ -303,3 +303,17 @@ def inner_fenwick_per60(onice_df: pd.DataFrame, toi_df: pd.DataFrame) -> pd.Data
         "ina_per60": sums["ina"] * 3600 / denom,
         "inf_pct":   sums["inf"] / total,
     })
+
+
+def rank_min_games(comp_df: pd.DataFrame) -> int:
+    """The games a player needs in the selected range to be ranked on the player page
+    (v3.11.1): a third of the games a team played in it, rounded up, using the median
+    team so one team's schedule doesn't set it. At least 1.
+
+    Args:
+        comp_df: competition rows for the range and filters, every team, with gameId and team.
+    """
+    if comp_df.empty:
+        return 1
+    team_games = comp_df.groupby("team")["gameId"].nunique()
+    return max(1, int(-(-float(team_games.median()) // 3)))
