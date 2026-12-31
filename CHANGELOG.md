@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.11.0] - 2026-12-31
+### Added
+- Inner Fenwick, an experimental stat: the unblocked 5v5 attempts from between
+  the faceoff dots, at or below the top of the circles, while a skater is on the
+  ice. InF/60, InA/60, and InF% in the team page's skater tables and the player
+  page's season summary, each game's InF, InA, and InF% in the player's game log,
+  and InF% on the skaters leaderboard, for 2023-24 through 2026-27. A team's
+  share of these attempts predicted its future 5v5 goal share better than Corsi
+  or Fenwick over five seasons; 2026-27 confirms it in April.
+
 ## [3.10.5] - 2026-12-28
 ### Fixed
 - On a phone or tablet, tapping a column header to sort no longer leaves its

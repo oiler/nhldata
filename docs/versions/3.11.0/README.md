@@ -8,7 +8,7 @@ The roadmap milestone "Inner Fenwick on the site" (D207). Each skater's on-ice i
 
 Rulings: D207 (the stat and its definition), D128 (new data reaches the site without a deploy), D76 (mininet is the only writer of season data). D208 (the names, InF, InA, and InF%).
 
-**Status:** deployed 2026-12-29 as Fly v56; waiting for oiler's human test.
+**Status:** shipped 2026-12-29 as Fly v56. Signed off 2026-12-29.
 
 ## What the release changes
 
@@ -99,10 +99,17 @@ Rulings: D207 (the stat and its definition), D128 (new data reaches the site wit
 - **Found:** Nothing.
 - **Changed:** Nothing.
 
+### Human test, 2026-12-31
+
+- **Run by:** oiler.
+- **Result:** Passed, on Fly v56.
+- **Found:** oiler asked whether the player page's ranks have a games-played minimum. They do, 5 games in the range, so players with a few games can rank ahead: of the 24 forwards ahead of McDavid in CF% (41 GP), 5 have fewer than 10 games. Proposed as v3.11.1.
+- **Changed:** Nothing.
+
 ## Close-out
 
-- [ ] Every file in this folder listed under "This folder", and the human test recorded under "Results"
-- [ ] The version added to `CHANGELOG.md`
-- [ ] The milestone's row and log entry added to `docs/history.md`
-- [ ] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
-- [ ] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
+- [x] Every file in this folder listed under "This folder" (the folder holds only this README), and the human test recorded under "Results"
+- [x] The version added to `CHANGELOG.md`
+- [x] The milestone's row and log entry added to `docs/history.md`
+- [x] The milestone removed from `ROADMAP.md`, so the next milestone is first in its list
+- [x] The release commit tagged, with a GitHub Release: the commit that adds the version to `CHANGELOG.md`
