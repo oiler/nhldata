@@ -7,7 +7,7 @@ from dash import dcc, html, dash_table
 from dash.dash_table import FormatTemplate
 from dash.dash_table.Format import Format, Scheme
 
-from browser.db import has_table, league_query, with_positions
+from browser.db import has_inner_fenwick, has_table, league_query, with_positions
 from browser.metrics import position_note
 from browser.table_style import table_styles
 from browser.utils import seconds_to_mmss
@@ -96,6 +96,9 @@ def _make_position_table(df, pos="F"):
     if "oz" in df.columns:
         columns.extend(_STARTS_COLUMNS)
         display_cols.extend(c["id"] for c in _STARTS_COLUMNS)
+    if "inf" in df.columns:  # inner Fenwick (v3.11.2): the game's counts
+        columns.extend(_INNER_COLUMNS)
+        display_cols.extend(c["id"] for c in _INNER_COLUMNS)
     col_label = "Line" if pos == "F" else "Pair"
     columns.append({"name": col_label,      "id": "line_number",      "type": "numeric"})
     columns.append({"name": "Dep Score",    "id": "deployment_score", "type": "numeric"})
@@ -136,6 +139,34 @@ def add_starts(players, starts):
         return players
     out = players.merge(starts, on="playerId", how="left")
     out[["oz", "nz", "dz"]] = out[["oz", "nz", "dz"]].fillna(0).astype(int)
+    return out
+
+
+# Inner Fenwick (v3.11.2): each skater's on-ice counts in the game, shown only when
+# league.db has them.
+_INNER_COLUMNS = [
+    {"name": "InF", "id": "inf", "type": "numeric"},
+    {"name": "InA", "id": "ina", "type": "numeric"},
+    {"name": "InF%", "id": "inf_pct", "type": "numeric", "format": FormatTemplate.percentage(1).nully("—")},
+]
+
+
+def load_inner(gid, season):
+    """Each skater's on-ice inner Fenwick in the game, or None when league.db has none."""
+    if not has_inner_fenwick(season):
+        return None
+    return league_query("SELECT playerId, inf, ina FROM onice_5v5 WHERE gameId = ?", params=(gid,), season=season)
+
+
+def add_inner(players, inner):
+    """The players with their InF, InA, and InF%: 0 and 0 for a skater on for none, and a
+    blank share when both are 0."""
+    if inner is None or players.empty:
+        return players
+    out = players.merge(inner, on="playerId", how="left")
+    out[["inf", "ina"]] = out[["inf", "ina"]].fillna(0).astype(int)
+    total = out["inf"] + out["ina"]
+    out["inf_pct"] = (out["inf"] / total.where(total > 0)).round(4)
     return out
 
 
@@ -261,6 +292,7 @@ def layout(game_id=None, **_query):
             ["position", "listed_position", "fwd_seconds", "def_seconds"]].itertuples(index=False)]
     units      = load_units(gid, season)
     players_df = add_starts(players_df, load_starts(gid, season))
+    players_df = add_inner(players_df, load_inner(gid, season))
 
     if meta_df.empty:
         return html.Div(f"Game {gid} not found.")

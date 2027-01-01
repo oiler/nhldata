@@ -143,3 +143,18 @@ def test_player_tables_show_deployed_starts_with_zero_for_a_skater_with_none(lea
 def test_a_game_with_no_player_rows_is_left_as_it_is():
     starts = pd.DataFrame([{"playerId": 1, "oz": 1, "nz": 0, "dz": 0}])
     assert game.add_starts(pd.DataFrame(), starts).empty
+
+
+def test_add_inner_counts_and_share():
+    # v3.11.2: each skater's inner Fenwick in the game
+    players = pd.DataFrame({"playerId": [1, 2, 3]})
+    inner = pd.DataFrame({"playerId": [1, 2], "inf": [3, 0], "ina": [1, 0]})
+    out = game.add_inner(players, inner).set_index("playerId")
+    assert (out.loc[1, "inf"], out.loc[1, "ina"], out.loc[1, "inf_pct"]) == (3, 1, 0.75)
+    assert pd.isna(out.loc[2, "inf_pct"])                      # on for none: share blank
+    assert (out.loc[3, "inf"], out.loc[3, "ina"]) == (0, 0)    # no on-ice row: 0 and 0
+
+
+def test_add_inner_leaves_an_older_league_db_alone():
+    players = pd.DataFrame({"playerId": [1]})
+    assert "inf" not in game.add_inner(players, None).columns
