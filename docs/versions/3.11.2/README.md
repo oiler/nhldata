@@ -4,7 +4,7 @@
 
 A patch release after v3.11.1, asked for by oiler on 2027-01-01: the game page's skater tables show each skater's inner Fenwick in the game, as raw counts, as single-game tables do (oiler, 2026-12-29).
 
-**Status:** built; waiting for the deploy.
+**Status:** shipped 2027-01-01 as Fly v58; waiting for oiler's human test. oiler may add lines and pairs after looking.
 
 ## What the release changes
 
@@ -29,6 +29,13 @@ A patch release after v3.11.1, asked for by oiler on 2027-01-01: the game page's
 2. Record in "Results".
 
 ## Results
+
+### Deploy, 2027-01-01
+
+- **Run by:** Claude, with oiler's approval of the deploy.
+- **Result:** Deployed as Fly v58 with `fly deploy --remote-only --no-cache`, after a fresh mirror and `sync-runtime-data.sh` (2026-27 through 2026-12-31, 649 games). Live, in headless Chrome at 1280 and 390 pixels: game 2026020578 shows the columns in all four skater tables, Hedman at InF 2, InA 6, InF% 25.0%. No console errors beyond the known Bootstrap one.
+- **Found:** Nothing.
+- **Changed:** Nothing.
 
 ## Close-out
 
