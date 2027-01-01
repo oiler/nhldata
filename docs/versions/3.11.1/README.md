@@ -4,7 +4,7 @@
 
 A patch release after v3.11.0, from oiler's human test on 2026-12-31: the player page ranked a skater against everyone at his position with 5 or more games in the range, so players with a handful of games could rank ahead of him on swings a small sample makes. Agreed in chat the same day.
 
-**Status:** shipped 2026-12-31 as Fly v57; waiting for oiler's human test.
+**Status:** shipped 2026-12-31 as Fly v57; human test passed 2027-01-01.
 
 ## What the release changes
 
@@ -38,6 +38,13 @@ A patch release after v3.11.0, from oiler's human test on 2026-12-31: the player
 - **Run by:** Claude, with oiler's approval of the deploy.
 - **Result:** Deployed as Fly v57 with `fly deploy --remote-only --no-cache`, after a fresh mirror and `sync-runtime-data.sh` (2026-27 through 2026-12-30, 641 games). Live, in headless Chrome: McDavid's summary says "Ranks are among forwards with at least 14 games in this range," with a pool of 441; CF% 18th, InF% 57th, InF/60 103rd. No console errors beyond the known Bootstrap one.
 - **Found:** `gh`'s login had expired, so the GitHub Releases for v3.11.0 and v3.11.1 wait for oiler to log in again; both tags are pushed.
+- **Changed:** Nothing.
+
+### Human test, 2027-01-01
+
+- **Run by:** oiler.
+- **Result:** Passed, on Fly v57.
+- **Found:** Nothing.
 - **Changed:** Nothing.
 
 ## Close-out
