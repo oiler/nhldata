@@ -10,6 +10,7 @@ __pycache__
 *archive*
 
 # Runtime data is built locally and baked into Docker image — not in git
+browser/runtime_data/2023/
 browser/runtime_data/2024/
 browser/runtime_data/2025/
 browser/runtime_data/2026/
