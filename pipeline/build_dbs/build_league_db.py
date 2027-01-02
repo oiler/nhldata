@@ -534,7 +534,7 @@ def deployed_starts_for_game(flat_df, timeline_rows, game_id, home_team_id):
 
 MIN_UNIT_STINT = 20
 UNIT_COLUMNS = ["gameId", "team", "kind", "player1", "player2", "player3",
-                "seconds", "stints", "longest_stint", "cf", "ca", "oz", "nz", "dz"]
+                "seconds", "stints", "longest_stint", "cf", "ca", "oz", "nz", "dz", "inf", "ina"]
 
 
 def _side_units(skaters, positions):
@@ -587,7 +587,7 @@ def units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_team_
                 del run[key]
         for key in present:
             s = stats.setdefault(key, {"seconds": 0, "stints": 0, "longest_stint": 0, "cf": 0, "ca": 0,
-                                       "oz": 0, "nz": 0, "dz": 0})
+                                       "oz": 0, "nz": 0, "dz": 0, "inf": 0, "ina": 0})
             s["seconds"] += 1
             if key not in run:
                 s["stints"] += 1
@@ -614,10 +614,17 @@ def units_for_game(flat_df, timeline_rows, game_id, positions, teams, home_team_
             for_units, against_units = away_units, home_units
         else:
             continue
+        # Inner Fenwick (v3.11.3), as corsi_for_game counts it for each skater
+        inner = is_inner(e["typeDescKey"], e.get("details.zoneCode"), e.get("details.xCoord"),
+                         e.get("details.yCoord"))
         for unit in for_units:
             stats[unit]["cf"] += 1
+            if inner:
+                stats[unit]["inf"] += 1
         for unit in against_units:
             stats[unit]["ca"] += 1
+            if inner:
+                stats[unit]["ina"] += 1
 
     for key, away_zone, home_zone in deployed_faceoffs(flat_df, home_team_id):
         if key not in onice:

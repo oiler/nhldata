@@ -173,3 +173,18 @@ def test_a_defenseman_flipped_to_forward_forms_a_trio_not_a_pair():
     # Without the flips, the listed positions give three pairs and no trio.
     plain = _units(timeline)
     assert _row(plain, 21, 22, 33) is None and _row(plain, 31, 33) is not None
+
+
+def test_units_count_inner_fenwick_together():
+    # v3.11.3: EDM's inner shot, SEA's wide shot, EDM's blocked shot from an inner spot.
+    cols = _EV + ["details.zoneCode", "details.xCoord", "details.yCoord"]
+    def ev(second, shooter, kind, zone, x, y):
+        return {**_shot(second, shooter, kind), "details.zoneCode": zone, "details.xCoord": x, "details.yCoord": y}
+    flat = pd.DataFrame([ev(3, 21, "shot-on-goal", "O", 75, 5),
+                         ev(4, 51, "missed-shot", "O", -70, 30),
+                         ev(5, 22, "blocked-shot", "D", 70, 0)], columns=cols)
+    out = _units(_rows(20), flat)
+    trio = _row(out, 21, 22, 23)
+    assert (trio.cf, trio.ca, trio.inf, trio.ina) == (2, 1, 1, 0)
+    pair = _row(out, 61, 62)
+    assert (pair.inf, pair.ina) == (0, 1)

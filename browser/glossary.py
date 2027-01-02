@@ -73,7 +73,7 @@ TEAMS_AND_GAMES = [
     ('InF%',
      "Experimental: InF divided by InF + InA, his team's share of the inner Fenwick attempts while he's on the ice. 50% is even. A skater's share rests on about a third as many attempts as his CF%, so it's noisier."),
     ('InF, InA',
-     "Experimental: inner Fenwick for and against while he was on the ice in the game: unblocked 5v5 attempts from between the faceoff dots, at or below the top of the circles."),
+     "Experimental: inner Fenwick for and against in the game while he was on the ice, or, for a line or pair, while every member was: unblocked 5v5 attempts from between the faceoff dots, at or below the top of the circles."),
     ('Pos',
      "The position a skater played: at 5v5 a team puts out three forwards and two defensemen, so the lineups show who played where, shift by shift, even when the roster says otherwise. On a leaderboard, the position with most of his 5v5 time over the games selected, shown as D/F or F/D (majority first) when at least 10% of it was at the other. From 2023-24, the first season the site shows."),
     ('Played',

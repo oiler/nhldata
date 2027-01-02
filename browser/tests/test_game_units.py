@@ -158,3 +158,21 @@ def test_add_inner_counts_and_share():
 def test_add_inner_leaves_an_older_league_db_alone():
     players = pd.DataFrame({"playerId": [1]})
     assert "inf" not in game.add_inner(players, None).columns
+
+
+def test_unit_rows_carry_inner_fenwick_when_units_have_it():
+    # v3.11.3: a unit's InF, InA, and InF% together
+    units = pd.DataFrame([
+        {"gameId": 7, "team": "EDM", "kind": "F", "player1": 1, "player2": 2, "player3": 3,
+         "seconds": 300, "stints": 5, "longest_stint": 60, "cf": 6, "ca": 4, "inf": 3, "ina": 1,
+         "name1": "A", "name2": "B", "name3": "C"},
+        {"gameId": 7, "team": "EDM", "kind": "F", "player1": 4, "player2": 5, "player3": 6,
+         "seconds": 100, "stints": 2, "longest_stint": 40, "cf": 1, "ca": 0, "inf": 0, "ina": 0,
+         "name1": "D", "name2": "E", "name3": "F"},
+    ])
+    top, other = game.unit_rows(units, "EDM", "F")
+    assert (top["inf"], top["ina"], top["inf_pct"]) == (3, 1, 0.75)
+    assert other["inf_pct"] is None
+    tables = [c for c in game.units_section(units, "EDM").children if hasattr(c, "children")
+              and hasattr(getattr(c, "children"), "columns")]
+    assert {"InF", "InA", "InF%"} <= set(_column_names(tables[0]))

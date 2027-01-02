@@ -235,6 +235,9 @@ def unit_rows(units, team, kind):
         })
         if "oz" in df.columns:
             rows[-1].update(oz=int(r.oz), nz=int(r.nz), dz=int(r.dz))
+        if "inf" in df.columns:  # inner Fenwick (v3.11.3): the unit's counts together
+            inner = int(r.inf) + int(r.ina)
+            rows[-1].update(inf=int(r.inf), ina=int(r.ina), inf_pct=round(int(r.inf) / inner, 4) if inner else None)
     return rows
 
 
@@ -243,7 +246,8 @@ def units_section(units, team):
     if units is None:
         return None
     parts = [html.H5("5v5 lines and pairs", style={"marginTop": "1.5rem", "marginBottom": "0.25rem"})]
-    columns = _UNIT_COLUMNS + (_STARTS_COLUMNS if "oz" in units.columns else [])
+    columns = (_UNIT_COLUMNS + (_STARTS_COLUMNS if "oz" in units.columns else [])
+               + (_INNER_COLUMNS if "inf" in units.columns else []))
     for kind, label in (("F", "Forward trios"), ("D", "Defense pairs")):
         rows = unit_rows(units, team, kind)
         parts.append(html.H6(label, style={"marginTop": "0.75rem", "marginBottom": "0.25rem"}))
